@@ -1,0 +1,15 @@
+{
+  "name": "so-nha",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.cjs",
+    "dev": "node --env-file-if-exists=.env --watch server.cjs",
+    "import:local": "node --env-file-if-exists=.env scripts/import-local.cjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "engines": { "node": "22.x" },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

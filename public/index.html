@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f2f8fc"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css"><title>Sổ Nhà · Giỏ hàng</title>
+</head>
+<body>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
+    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="draft-tab">Soạn tin</button><button id="groups-tab">Link Group</button></nav>
+  </div></header>
+  <main class="container">
+    <div id="inventory-page">
+      <section class="hero"><div class="hero-copy"><div class="eyebrow">✦ WORKSPACE</div><h1>Giỏ hàng bất động sản</h1><p>Quản lý thông tin sản phẩm nội bộ.</p><button class="primary" id="add">＋ Thêm sản phẩm</button></div>
+      <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 300 170" fill="none"><circle cx="158" cy="82" r="70" fill="white" opacity=".2"/><g fill="#edf2ff"><path d="M38 145V85l38-17 20 11v66zM91 145V40l42-18 25 14v109zM151 145V64l42-18 25 15v84zM213 145v-42l30-13 22 12v43z"/></g><g fill="#a0b4ef"><path d="m76 68 20 11v66H76zM133 22l25 14v109h-25zM193 46l25 15v84h-25zM243 90l22 12v43h-22z"/></g><g stroke="#819be1" stroke-width="5" stroke-dasharray="5 7"><path d="M101 48v91M113 43v96M125 38v101M162 72v67M174 67v72M186 62v77M47 92v47M59 86v53"/></g><path d="M16 146h270" stroke="white" stroke-width="2"/></svg></div></section>
+      <section class="stats" id="stats"></section>
+      <section><div class="section-head"><div><div class="eyebrow muted">DANH SÁCH</div><h2>Sản phẩm</h2></div><span id="count" class="count"></span></div>
+        <div class="filters"><div class="search"><span>⌕</span><input id="search" placeholder="Tìm dự án, mã căn, địa chỉ..."></div><select id="type" aria-label="Loại hình"><option value="">Tất cả loại hình</option><option>Nhà phố</option><option>Chung cư</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select><div class="segments" id="deal-filter"><button data-deal="Bán">Bán</button><button data-deal="Thuê">Thuê</button></div><button class="secondary" id="reset-filters">Xoá lọc</button></div>
+        <div class="extra-filters filter-toolbar" aria-label="Bộ lọc chi tiết">
+          <details class="price-filter"><summary>Khoảng giá</summary><div class="price-popover"><input id="min-price" inputmode="decimal" placeholder="Từ" aria-label="Giá từ"><input id="max-price" inputmode="decimal" placeholder="Đến" aria-label="Giá đến"><select id="range-unit" aria-label="Đơn vị lọc"><option value="billion">Tỷ VNĐ</option><option value="million">Triệu VNĐ</option><option value="usd">USD</option></select><button class="secondary" id="clear-range">Xóa khoảng</button></div></details>
+          <select id="filter-direction" aria-label="Lọc hướng"></select><input id="filter-view" placeholder="View..." aria-label="Lọc view">
+          <select id="filter-bedrooms" aria-label="Phòng ngủ"></select><select id="filter-bathrooms" aria-label="WC"></select>
+          <select id="filter-legal" aria-label="Pháp lý"><option value="">Pháp lý</option><option>Sổ hồng</option><option>HĐMB</option><option>Khác</option></select>
+          <select id="filter-furnishing" aria-label="Nội thất"><option value="">Nội thất</option><option>Nội thất cơ bản</option><option>Full nội thất</option><option>Nhà trống</option></select>
+          <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
+        </div>
+        <div id="cards" class="cards"></div>
+      </section>
+    </div>
+    <section id="draft-page" hidden class="draft-workspace"><div class="eyebrow muted">FACEBOOK</div><h1>Soạn tin</h1>
+      <div class="draft-columns"><div class="draft-panel">
+        <div id="draft-product" class="muted-text">Chọn một căn trong Giỏ hàng rồi bấm Soạn tin.</div>
+        <label>SĐT liên hệ<input id="fb-contact" type="tel" placeholder="Số liên hệ gửi khách"></label>
+        <button class="primary" id="make-draft">✦ Tạo bài riêng cho nhóm đã chọn</button>
+        <p id="draft-help" class="muted-text">Mỗi nhóm sẽ nhận một nội dung khác nhau. Chọn nhóm tại Link Group.</p>
+        <div id="draft-variants" class="draft-variants"></div>
+        <div id="draft-images" class="image-share"></div>
+        <button class="secondary" id="draft-download" hidden>↓ Tải toàn bộ ảnh</button>
+      </div><aside class="draft-panel group-panel"><h2>Lượt đăng hỗ trợ</h2><p id="selected-summary" class="muted-text">Chưa chọn nhóm.</p><button class="secondary" id="open-groups">Chọn nhóm</button>
+        <div class="schedule-box"><h3>Khoảng cách nhắc đăng</h3><div class="schedule-range"><label>Từ (phút)<input id="delay-min" type="number" min="1" max="30" value="1"></label><label>Đến (phút)<input id="delay-max" type="number" min="1" max="30" value="30"></label></div>
+          <button class="primary" id="start-plan">Tạo lượt cho các nhóm</button><p class="muted-text">App xếp giờ ngẫu nhiên, mở từng nhóm và sao chép bài. Ông tự đính kèm ảnh rồi bấm Đăng trên Facebook. Giữ trang đang mở để nhận nhắc.</p>
+        </div>
+      </aside></div>
+      <div id="posting-plan" class="draft-panel posting-plan" hidden></div>
+    </section>
+    <section id="groups-page" hidden class="draft-workspace"><div class="eyebrow muted">FACEBOOK</div><h1>Link Group</h1><div class="draft-panel group-panel">
+        <label>Tìm nhóm<input id="group-search" type="search" placeholder="Tìm theo tên nhóm"></label>
+        <div class="group-tools"><span id="group-count"></span><button class="mini-btn" id="clear-groups">Bỏ chọn</button></div>
+        <div id="group-list"></div>
+        <details class="add-group"><summary>＋ Thêm nhóm Facebook</summary>
+        <form id="group-form"><label>Ghi chú tên nhóm<input id="group-name" placeholder="VD: Nhóm căn hộ cao cấp" required></label><label>Liên kết nhóm<input id="group-url" type="url" placeholder="https://www.facebook.com/groups/..." required></label><button class="secondary">＋ Lưu nhóm</button></form></details>
+        <p class="muted-text">Chọn sẵn các nhóm để lần sau không phải tick lại.</p>
+      </div><button class="primary" id="groups-done">Xong, về soạn tin</button>
+    </section>
+    <section id="zalo-page" hidden class="draft-panel"><button class="secondary back-btn" id="zalo-back">← Quay lại</button><div class="eyebrow muted">CHIA SẺ</div><h1>Share Zalo</h1>
+      <label>SĐT liên hệ gửi khách<input id="zalo-contact" type="tel" placeholder="Nhập một lần để dùng cho các tin sau"></label>
+      <button class="secondary" id="save-contact">Lưu SĐT liên hệ</button>
+      <label>Nội dung gửi khách<textarea id="zalo-text" rows="10"></textarea></label><div id="zalo-images" class="image-share"></div><button class="mini-btn" id="zalo-download" hidden>↓ Tải toàn bộ ảnh</button>
+      <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
+      <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><a class="secondary" href="https://chat.zalo.me/" target="_blank" rel="noopener">Mở Zalo</a><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
+    </section>
+  </main>
+  <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-share">Soạn tin</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
+  <dialog id="editor"><form id="listing-form">
+    <div class="editor-sticky"><div class="dialog-head"><h2 id="editor-title">Thêm sản phẩm</h2><button type="button" class="icon-btn close-btn" id="close-editor" aria-label="Đóng">✕</button></div></div>
+    <div id="editor-gallery"></div>
+    <div class="private-box phone-editor"><div class="owner-heading"><strong>SĐT chủ nhà</strong><button type="button" class="mini-btn" id="add-phone" aria-label="Thêm số điện thoại">＋</button></div>
+        <div id="owner-phones"></div><label class="owner-name">Tên chủ nhà<input name="ownerName" placeholder="Tên chủ nhà"></label>
+    </div>
+    <details class="paste-box"><summary>Dán tin để điền nhanh</summary><textarea id="paste-text" rows="4" placeholder="Dán nội dung tin..."></textarea><button type="button" class="secondary" id="parse">Điền vào biểu mẫu</button><small>Kiểm tra lại các trường trước khi lưu.</small></details>
+    <div class="form-grid">
+      <label>Loại hình *<select name="type"><option>Chung cư</option><option>Nhà phố</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select></label>
+      <label>Giao dịch *<select name="deal"><option>Bán</option><option>Thuê</option></select></label>
+      <div id="apt-fields" class="full form-grid">
+        <label>Dự án *<select name="project"></select></label><label>Khu / tháp *<select name="tower"></select></label>
+        <label class="full">Mã căn *<input name="code" placeholder="A.10.11 hoặc A1-10-11"></label>
+        <label>Diện tích (m²) *<input name="aptArea" inputmode="decimal"></label>
+      </div>
+      <div id="land-fields" class="full form-grid" hidden>
+        <label>DT công nhận (m²) *<input name="area" inputmode="decimal"></label><label>DT thực tế (m²)<input name="actualArea" inputmode="decimal"></label>
+        <label>Ngang (m) *<input name="width" inputmode="decimal"></label><label>Dài (m) *<input name="length" inputmode="decimal"></label>
+        <label class="full">Kết cấu<input name="structure" placeholder="VD: Hầm 7 tầng"></label>
+        <label class="full">Địa chỉ *<input name="address"></label>
+      </div>
+      <label>Phòng ngủ<input name="bedrooms" type="number" min="0" step="1" placeholder="Có thể bỏ trống"></label>
+      <label>WC<input name="bathrooms" type="number" min="0" step="1" placeholder="Có thể bỏ trống"></label>
+      <label>Hướng<select name="direction"></select></label><label>View<input name="view" placeholder="VD: Bitexco"></label>
+      <label>Trạng thái *<select name="status"><option>Đang giao dịch</option><option>Đã giao dịch</option></select></label>
+      <label>Nội thất *<select name="furnishing" required><option value="">Chọn nội thất</option><option>Nội thất cơ bản</option><option>Full nội thất</option><option>Nhà trống</option></select></label>
+      <label>Giá *<input name="price" inputmode="decimal" required placeholder="VD: 49,5"></label>
+      <label>Đơn vị *<select name="priceUnit"></select></label>
+      <div id="sale-fields" class="full form-grid">
+        <label>Pháp lý *<select name="legal"><option value="">Chọn pháp lý</option><option>Sổ hồng</option><option>HĐMB</option><option>Khác</option></select></label>
+        <label>HĐT *<select name="hasLease"><option value="no">Không HĐT</option><option value="yes">Có HĐT</option></select></label>
+        <div class="full form-grid" id="lease-fields" hidden><label>Giá trị HĐT *<input name="leasePrice" inputmode="decimal"></label><label>Đơn vị HĐT<select name="leaseUnit"><option value="million">Triệu/tháng</option><option value="usd">USD/tháng</option></select></label></div>
+      </div>
+      <label id="sale-commission">Phí (%) *<input name="commission" inputmode="decimal" placeholder="VD: 1,5"></label>
+      <label id="rent-commission" hidden>Phí *<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
+      <label class="full">Ghi chú<textarea name="notes" rows="3"></textarea></label>
+      <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><div class="full image-list" id="image-list"></div>
+    </div>
+    <div class="dialog-actions"><button type="button" class="secondary" id="cancel">Hủy</button><button class="primary" type="submit">Lưu sản phẩm</button></div>
+  </form></dialog>
+  <dialog id="gallery-dialog"><div class="dialog-head"><h2>Hình ảnh sản phẩm</h2><button class="icon-btn close-btn" id="gallery-close" aria-label="Đóng">✕</button></div>
+    <img id="gallery-image" alt="Ảnh sản phẩm"><div class="gallery-controls"><button class="secondary" id="gallery-prev">← Trước</button><span id="gallery-count"></span><button class="secondary" id="gallery-next">Sau →</button></div>
+    <div id="gallery-thumbs" class="gallery-thumbs"></div><div class="dialog-actions"><button class="primary" id="download-all">↓ Tải toàn bộ ảnh</button></div>
+  </dialog>
+  <dialog id="delete-dialog"><h2>Chắc chắn xóa sản phẩm?</h2><p class="muted-text">Sản phẩm và hình ảnh sẽ bị xóa khỏi giỏ hàng.</p><div class="dialog-actions"><button class="secondary" id="delete-cancel">Hủy</button><button class="danger" id="delete-confirm">Xóa sản phẩm</button></div></dialog>
+  <div id="toast" role="status"></div><script src="/zip.js"></script><script src="/session.js"></script>
+</body></html>
