@@ -8,6 +8,7 @@
   session=saved();
   function remember(s) {
     session=s;
+    if(window.sonhaNoSave) return;
     try {
       if(s) localStorage.setItem('sonha-session',JSON.stringify(s));
       else localStorage.removeItem('sonha-session');
@@ -84,20 +85,49 @@
       bar.append(hello,button);document.querySelector('.topbar').prepend(bar);
     }
   }
-  function panel(message='') {
+    function panel(message='') {
     const overlay=document.createElement('div');overlay.id='login-panel';
-    overlay.style.cssText='position:fixed;inset:0;z-index:1000;background:#eef6fb;display:grid;place-items:center;padding:16px';
-    overlay.innerHTML='<form style="width:min(380px,100%);background:white;padding:24px;border-radius:18px;display:grid;gap:12px"><h2>Sổ Nhà · Đăng nhập</h2><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Mật khẩu<input name="password" type="password" required autocomplete="current-password"></label><button class="primary" type="submit">Đăng nhập</button><p role="status"></p></form>';
+    overlay.innerHTML=`<style>
+#login-panel{position:fixed;inset:0;z-index:1000;overflow:auto;display:grid;place-items:center;padding:16px;background:linear-gradient(140deg,#0f4c75,#1b8fc4 55%,#7fd0e0)}
+#login-panel form{box-sizing:border-box;width:min(380px,100%);background:#fff;padding:32px 26px;border-radius:22px;box-shadow:0 20px 50px #0004;display:grid;gap:14px;color:#17364f}
+#login-panel h2{margin:0;text-align:center;font-size:26px}
+#login-panel .sub{margin:-8px 0 6px;text-align:center;font-size:13px;color:#6a8296}
+#login-panel label{display:grid;gap:6px;font-size:13px;font-weight:600}
+#login-panel input:not([type=checkbox]){box-sizing:border-box;width:100%;padding:13px 14px;font-size:16px;border:1px solid #cfdfea;border-radius:12px}
+#login-panel .pw{position:relative}
+#login-panel .pw input{padding-right:52px}
+#login-panel .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:40px;border:0;background:none;font-size:18px;cursor:pointer}
+#login-panel .keep{display:flex;align-items:center;gap:8px;font-weight:400}
+#login-panel .keep input{width:18px;height:18px;margin:0}
+#login-panel p[role=status]{margin:0;text-align:center;font-size:13px;color:#b32935;min-height:18px}
+</style>
+<form>
+<h2>🏠 Sổ Nhà</h2><div class="sub">Quản lý giỏ hàng bất động sản</div>
+<label>Email<input name="email" type="email" required autocomplete="username" placeholder="email@gmail.com"></label>
+<label>Mật khẩu<span class="pw"><input name="password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu"><button type="button" class="eye" aria-label="Hiện mật khẩu">👁</button></span></label>
+<label class="keep"><input name="keep" type="checkbox" checked> Ghi nhớ đăng nhập</label>
+<button class="primary" type="submit">Đăng nhập</button>
+<p role="status"></p>
+</form>`;
     overlay.querySelector('p').textContent=message;document.body.append(overlay);
+    const password=overlay.querySelector('[name=password]'), eye=overlay.querySelector('.eye');
+    eye.onclick=()=>{
+      const show=password.type==='password';
+      password.type=show?'text':'password';eye.textContent=show?'🙈':'👁';
+      eye.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu');
+    };
     overlay.querySelector('form').onsubmit=async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
-      const status=overlay.querySelector('p');status.textContent='Đang đăng nhập...';
+      const status=overlay.querySelector('p'), submit=overlay.querySelector('[type=submit]');
+      status.textContent='';submit.disabled=true;submit.textContent='Đang đăng nhập...';
       try {
         const r=await nativeFetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({email:f.get('email'),password:f.get('password')})});
         if(!r.ok) throw Error('Email hoặc mật khẩu chưa đúng.');
+        window.sonhaNoSave=!f.get('keep');
+        if(window.sonhaNoSave) localStorage.removeItem('sonha-session');
         remember(await r.json());loadApp();
-      } catch(err) {status.textContent=err.message;}
+      } catch(err) {status.textContent=err.message;submit.disabled=false;submit.textContent='Đăng nhập';}
     };
   }
   (async()=>{
