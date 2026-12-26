@@ -388,6 +388,7 @@ document.addEventListener('keydown',e=>{
 $('#share-zalo').onclick=async()=>{
   const x=zaloItem,text=$('#zalo-text').value;
   if(!x)return;
+  copyText(text).then(ok=>{if(ok)toast('Đã chép chữ: vô Zalo nhấn giữ → Dán.');});
   try {
     const files=await Promise.all((x.images||[]).map(async(p,i)=>new File([await (await fetch(p)).blob()],'anh-'+(i+1)+'.jpg',{type:'image/jpeg'})));
     if(files.length && navigator.canShare?.({text,files})) await navigator.share({text,files});
