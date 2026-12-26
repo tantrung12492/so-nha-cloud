@@ -2,13 +2,20 @@
   const nativeFetch=window.fetch.bind(window);
   const refs=new Map();
   let session=null, cloud=false;
-  try { session=JSON.parse(sessionStorage.getItem('sonha-session')||'null'); } catch {}
+    function saved() {
+    try { return JSON.parse(localStorage.getItem('sonha-session')||'null'); } catch { return null; }
+  }
+  session=saved();
   function remember(s) {
     session=s;
-    if(s) sessionStorage.setItem('sonha-session',JSON.stringify(s));
-    else sessionStorage.removeItem('sonha-session');
+    try {
+      if(s) localStorage.setItem('sonha-session',JSON.stringify(s));
+      else localStorage.removeItem('sonha-session');
+    } catch {}
   }
   async function refresh() {
+    const latest=saved();
+    if(latest && latest.access_token!==session?.access_token) { session=latest; return true; }
     if(!session?.refresh_token) return false;
     const r=await nativeFetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action:'refresh',refresh_token:session.refresh_token})});
