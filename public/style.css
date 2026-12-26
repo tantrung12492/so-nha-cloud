@@ -116,3 +116,5 @@ input,select,textarea,.search,.secondary,.icon-btn{background:#fff;color:#23435a
 }
 .project-line{margin:-4px 0 10px}
 .project-line .project-tag{display:inline;padding:0;border:0;border-radius:0;background:none;color:#5f6368;font-size:12px;font-weight:500}
+
+@media(max-width:700px){ .hero{display:none} .stats{display:none} }
