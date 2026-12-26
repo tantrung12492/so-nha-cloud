@@ -114,4 +114,5 @@ input,select,textarea,.search,.secondary,.icon-btn{background:#fff;color:#23435a
   #zalo-page .dialog-actions>*{flex:1 1 auto;justify-content:center;min-height:42px}
   .card-actions{flex-wrap:wrap}
 }
-
+.project-line{margin:-4px 0 10px}
+.project-line .project-tag{display:inline;padding:0;border:0;border-radius:0;background:none;color:#5f6368;font-size:12px;font-weight:500}
