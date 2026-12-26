@@ -498,3 +498,28 @@ $('#reset-filters').onclick=()=>{
 };
 refresh().catch(()=>toast('Không tải được giỏ hàng.'));
 fetch('/api/settings').then(r=>r.json()).then(s=>{settings={contact:s.contact||'',groups:s.groups||[]};selectedGroups=new Set(settings.groups.filter(g=>g.selected).map(g=>g.url));renderGroups();}).catch(()=>toast('Không tải được cài đặt.'));
+
+
+// Chống lưu trùng
+const saveListing=form.onsubmit;
+let saving=false;
+form.onsubmit=async e=>{
+  e.preventDefault();
+  if(saving) return;
+  saving=true;
+  const btn=form.querySelector('[type="submit"]');
+  btn.disabled=true;btn.textContent='Đang lưu...';
+  try { await saveListing(e); }
+  finally { saving=false;btn.disabled=false;btn.textContent='Lưu sản phẩm'; }
+};
+
+// Nút back điện thoại: đóng cửa sổ / quay về giỏ hàng
+const somethingOpen=()=>!!document.querySelector('dialog[open]') || $('#inventory-page').hidden;
+function guardBack(){ if(somethingOpen() && !history.state?.guard) history.pushState({guard:true},''); }
+new MutationObserver(guardBack).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','hidden']});
+window.addEventListener('popstate',()=>{
+  const dialog=[...document.querySelectorAll('dialog[open]')].pop();
+  if(dialog) dialog.close();
+  else if($('#inventory-page').hidden) page('inventory');
+  setTimeout(guardBack);
+});
