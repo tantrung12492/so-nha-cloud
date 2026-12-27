@@ -85,6 +85,9 @@ function render() {
   const filtered=items.filter(x=>{
     if(type&&x.type!==type || dealFilter&&x.deal!==dealFilter || direction&&x.direction!==direction || view&&!norm(x.view).includes(view) || !norm([title(x),x.address,x.project,x.tower,x.code,x.direction,x.view].join(' ')).includes(q)) return false;
     if(beds!=='' && (x.bedrooms==null || Number(x.bedrooms)!==Number(beds)) || baths!=='' && (x.bathrooms==null || Number(x.bathrooms)!==Number(baths)) || legal&&x.legal!==legal || furnishing&&x.furnishing!==furnishing || lease&&(x.deal!=='Bán'||x.hasLease!==lease)) return false;
+    // Lọc khoảng diện tích, ngang, dài: căn không có số đó thì ẩn khi đang lọc
+    for(const k of RANGES) { const lo=$('#min-'+k).value, hi=$('#max-'+k).value; if(!lo&&!hi) continue;
+      const v=num(k==='area'&&x.type==='Chung cư' ? x.aptArea||x.area : x[k]); if(!v || lo&&v<num(lo) || hi&&v>num(hi)) return false; }
     if(min||max) { const v=rangeValue(x,unit); if(v===null || min&&v<num(min) || max&&v>num(max)) return false; } return true;
   });
   $('#count').textContent=filtered.length+' sản phẩm';
@@ -101,7 +104,9 @@ function towerOptions(value) {
   if(project==='Eco Mart') field('tower').value='Eco Mart';
   if(value) field('tower').value=value;
 }
+const RANGES=['area','width','length'], rangeIds=RANGES.flatMap(k=>['min-'+k,'max-'+k]);
 function syncForm() {
+  field('furnishing').required=field('type').value!=='Nhà phố';
   const apt=field('type').value==='Chung cư', sale=field('deal').value==='Bán', lease=sale&&field('hasLease').value==='yes';
   $('#apt-fields').hidden=!apt; $('#land-fields').hidden=apt; $('#sale-fields').hidden=!sale; $('#lease-fields').hidden=!lease;
   $('#sale-commission').hidden=!sale; $('#rent-commission').hidden=sale;
@@ -258,7 +263,27 @@ async function resize(file) {
   const b=await createImageBitmap(file), s=Math.min(1,1600/Math.max(b.width,b.height)), c=document.createElement('canvas');
   c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return c.toDataURL('image/jpeg',.82);
 }
-$('#images').onchange=async e=>{try{const files=[...e.target.files];if(photos.length+files.length>12)return toast('Tối đa 12 ảnh.');photos.push(...await Promise.all(files.map(resize)));showPhotos();renderEditorGallery();}catch{toast('Không đọc được ảnh.');}finally{e.target.value='';}};
+// Thêm ảnh từ: chọn file, Ctrl+V, nút Dán ảnh, kéo thả
+let photoQueue=Promise.resolve();
+function addPhotos(files) {
+  files=files.filter(f=>f.type.startsWith('image/'));
+  if(!files.length) return toast('Không thấy ảnh. Copy ảnh rồi thử lại.');
+  photoQueue=photoQueue.then(async()=>{
+    const room=12-photos.length;
+    try {photos.push(...await Promise.all(files.slice(0,room).map(resize)));showPhotos();renderEditorGallery();
+      toast(files.length>room?'Tối đa 12 ảnh, đã bỏ bớt.':'Đã thêm '+files.length+' ảnh ('+photos.length+'/12).');}
+    catch {toast('Không đọc được ảnh.');}
+  });
+}
+$('#images').onchange=e=>{addPhotos([...e.target.files]);e.target.value='';};
+document.addEventListener('paste',e=>{if(!$('#editor').open)return;
+  const files=[...e.clipboardData.files];
+  if(files.some(f=>f.type.startsWith('image/'))){e.preventDefault();addPhotos(files);}});
+$('#editor').addEventListener('dragover',e=>e.preventDefault());
+$('#editor').addEventListener('drop',e=>{e.preventDefault();addPhotos([...e.dataTransfer.files]);});
+$('#paste-photo').onclick=async()=>{
+  try {const files=[];for(const item of await navigator.clipboard.read()){const type=item.types.find(t=>t.startsWith('image/'));if(type)files.push(new File([await item.getType(type)],'dan.png',{type}));}addPhotos(files);}
+  catch {toast('Trình duyệt chưa cho đọc ảnh đã copy. Trên máy tính bấm Ctrl+V.');}};
 let saving=false;
 form.onsubmit=async e=>{
   e.preventDefault(); if(saving)return; const data=Object.fromEntries(new FormData(form)); data.images=photos;
@@ -404,10 +429,10 @@ $('#delete-confirm').onclick=async()=>{
   catch(err){toast(err.message);}
 };
 $('#deal-filter').onclick=e=>{const b=e.target.closest('[data-deal]');if(!b)return;dealFilter=dealFilter===b.dataset.deal?'':b.dataset.deal;render();};
-for(const id of ['search','type','min-price','max-price','range-unit','filter-direction','filter-view','filter-bedrooms','filter-bathrooms','filter-legal','filter-furnishing','filter-lease']) $('#'+id).addEventListener(['search','min-price','max-price','filter-view'].includes(id)?'input':'change',render);
+for(const id of ['search','type','min-price','max-price','range-unit','filter-direction','filter-view','filter-bedrooms','filter-bathrooms','filter-legal','filter-furnishing','filter-lease',...rangeIds]) $('#'+id).addEventListener(['search','min-price','max-price','filter-view',...rangeIds].includes(id)?'input':'change',render);
 $('#clear-range').onclick=()=>{$('#min-price').value='';$('#max-price').value='';render();};
 $('#reset-filters').onclick=()=>{
-  for(const id of ['search','type','min-price','max-price','filter-direction','filter-view','filter-bedrooms','filter-bathrooms','filter-legal','filter-furnishing','filter-lease']) $('#'+id).value='';
+  for(const id of ['search','type','min-price','max-price','filter-direction','filter-view','filter-bedrooms','filter-bathrooms','filter-legal','filter-furnishing','filter-lease',...rangeIds]) $('#'+id).value='';
   $('#range-unit').value='billion';dealFilter='';$('.price-filter').open=false;render();toast('Đã xoá toàn bộ bộ lọc.');
 };
 refresh().catch(()=>toast('Không tải được giỏ hàng.'));
@@ -543,10 +568,13 @@ const unitCode=v=>{const m=/^([A-Z]{1,3})[\s._-]*(\d{2})[\s._-]*(\d{2}[A-Z]?)$/i
 // Một ô nhiều số: tách ra, mỗi số một nút gọi và Zalo (số bàn 02 không có Zalo)
 const phoneLinks=text=>String(text).split(/[;,\/\n]+/).map(part=>{const p=part.replace(/\(.*?\)/g,'').replace(/\D/g,'');if(p.length<9)return '';
   return '<span class="d-phone"><a href="tel:'+p+'">📞 '+esc(part.trim())+'</a>'+(p.startsWith('02')?'':'<a href="https://zalo.me/'+p+'" target="_blank" rel="noopener">Zalo</a>')+'</span>';}).join('');
-let leads=[];
+let leads=[], dPage=0;
 function dDraw(){const q=norm($('#d-q').value),list=leads.filter(r=>norm(Object.values(r).join(' ')).includes(q));
-  $('#d-sum').textContent=list.length+' / '+leads.length+' dòng'+(list.length>200?' · hiện 200 dòng đầu, gõ để lọc':'');
-  $('#d-list').innerHTML=list.slice(0,200).map(r=>'<div class="d-row"><div><span class="code">'+esc(r.code||'—')+'</span><br><b>'+esc(r.name||'(chưa tên)')+'</b>'+(r.price?'<br>'+esc(r.price):'')+'</div><div class="d-phones">'+phoneLinks(r.phone)+'</div></div>').join('')||'<p>Chưa có dữ liệu.</p>';}
+  const size=matchMedia('(max-width:700px)').matches?10:50, pages=Math.max(1,Math.ceil(list.length/size));
+  dPage=Math.min(Math.max(dPage,0),pages-1);
+  $('#d-sum').textContent=list.length+' / '+leads.length+' dòng';
+  $('#d-pager').innerHTML=pages>1?'<button type="button" data-p="0">«</button><button type="button" data-p="'+(dPage-1)+'">‹ Trước</button><select aria-label="Chọn trang">'+Array.from({length:pages},(_,i)=>'<option value="'+i+'"'+(i===dPage?' selected':'')+'>Trang '+(i+1)+'/'+pages+'</option>').join('')+'</select><button type="button" data-p="'+(dPage+1)+'">Sau ›</button><button type="button" data-p="'+(pages-1)+'">»</button>':'';
+  $('#d-list').innerHTML=list.slice(dPage*size,(dPage+1)*size).map(r=>'<div class="d-row"><div><span class="code">'+esc(r.code||'—')+'</span><br><b>'+esc(r.name||'(chưa tên)')+'</b>'+(r.price?'<br>'+esc(r.price):'')+'</div><div class="d-phones">'+phoneLinks(r.phone)+'</div></div>').join('')||'<p>Chưa có dữ liệu.</p>';}
 async function dCall(method,data){const r=await fetch('/api/data',{method,headers:{'Content-Type':'application/json'},body:data&&JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}
 const dLoad=()=>dCall('GET').then(v=>{leads=v;dDraw();}).catch(e=>toast(e.message));
 const loadScript=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>fail(Error('Không tải được bộ đọc Excel.'));document.head.append(s);});
@@ -561,6 +589,9 @@ $('#d-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;
     const data=rows.slice(head+1).map(r=>{const o=Object.fromEntries(Object.entries(at).map(([k,i])=>[k,String(i<0?'':r[i]).trim()]));if(/^[35789]\d{8}$/.test(o.phone))o.phone='0'+o.phone;o.code=unitCode(o.code);return o;}).filter(o=>o.phone||o.code);
     const out=await dCall('POST',{rows:data});toast('Đã nhập '+out.count+' dòng.');await dLoad();}catch(err){toast(err.message);}
   e.target.value='';};
-$('#d-q').oninput=dDraw;
+$('#d-q').oninput=()=>{dPage=0;dDraw();};
+const dGo=n=>{dPage=n;dDraw();$('#data-page').scrollIntoView();};
+$('#d-pager').onclick=e=>{const b=e.target.closest('[data-p]');if(b)dGo(Number(b.dataset.p));};
+$('#d-pager').onchange=e=>dGo(Number(e.target.value));
 $('#d-clear').onclick=async()=>{if(!confirm('Xoá TOÀN BỘ data thô của cả nhóm?'))return;try{await dCall('DELETE');await dLoad();}catch(err){toast(err.message);}};
 $('#data-tab').onclick=()=>page('data');

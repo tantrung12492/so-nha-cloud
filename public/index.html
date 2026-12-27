@@ -21,6 +21,7 @@
           <select id="filter-legal" aria-label="Pháp lý"><option value="">Pháp lý</option><option>Sổ hồng</option><option>HĐMB</option><option>Khác</option></select>
           <select id="filter-furnishing" aria-label="Nội thất"><option value="">Nội thất</option><option>Nội thất cơ bản</option><option>Full nội thất</option><option>Nhà trống</option></select>
           <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
+          <div class="ranges"><span class="range-pair"><b>DT m²</b><input id="min-area" inputmode="decimal" placeholder="từ" aria-label="DT m² từ"><input id="max-area" inputmode="decimal" placeholder="đến" aria-label="DT m² đến"></span><span class="range-pair"><b>Ngang</b><input id="min-width" inputmode="decimal" placeholder="từ" aria-label="Ngang từ"><input id="max-width" inputmode="decimal" placeholder="đến" aria-label="Ngang đến"></span><span class="range-pair"><b>Dài</b><input id="min-length" inputmode="decimal" placeholder="từ" aria-label="Dài từ"><input id="max-length" inputmode="decimal" placeholder="đến" aria-label="Dài đến"></span></div>
         </div>
         <div id="cards" class="cards"></div>
         <button type="button" id="clean-photos" class="link-btn">Dọn ảnh thừa</button>
@@ -34,7 +35,7 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><a class="secondary" href="https://chat.zalo.me/" target="_blank" rel="noopener">Mở Zalo</a><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
-  <section id="data-page" hidden><div class="d-bar"><label class="primary d-btn">＋ Nhập Excel<input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden></label><input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá"><button type="button" class="link-btn" id="d-clear">Xoá hết data</button></div><p id="d-sum"></p><div id="d-list"></div></section>
+  <section id="data-page" hidden><div class="d-bar"><label class="primary d-btn">＋ Nhập Excel<input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden></label><input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá"><button type="button" class="link-btn" id="d-clear">Xoá hết data</button></div><p id="d-sum"></p><div id="d-list"></div><div id="d-pager"></div></section>
     <section id="khach-page" hidden><div class="k-left">
       <div class="k-head"><h2>Quản lý khách hàng</h2><button class="k-gold" id="k-add">+ Thêm khách</button></div>
       <div id="k-sum"></div><input id="k-q" placeholder="Gõ tên, SĐT, nhu cầu, ghi chú…"><div id="k-tabs"></div><div id="k-list"></div>
@@ -86,7 +87,7 @@
       <label id="sale-commission">Phí (%) *<input name="commission" inputmode="decimal" placeholder="VD: 1,5"></label>
       <label id="rent-commission" hidden>Phí *<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
       <label class="full">Ghi chú<textarea name="notes" rows="3"></textarea></label>
-      <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><div class="full image-list" id="image-list"></div>
+      <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><button type="button" class="secondary" id="paste-photo" style="margin:8px 0">📋 Dán ảnh đã copy (hoặc Ctrl+V)</button><div class="full image-list" id="image-list"></div>
     </div>
     <div class="dialog-actions"><button type="button" class="secondary" id="cancel">Hủy</button><button class="primary" type="submit">Lưu sản phẩm</button></div>
   </form></dialog>

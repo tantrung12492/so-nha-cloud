@@ -391,3 +391,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .d-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid #dbe6ee;border-radius:12px;padding:10px 12px;margin:8px 0}.d-row>div{flex:1 1 160px}.d-row a{border:1px solid #0877b8;color:#0877b8;border-radius:8px;padding:8px 12px;text-decoration:none;font-weight:600}
 @media(max-width:700px){.tabs{flex-wrap:wrap}}
 .d-row .code{display:inline-block;border:2px solid #111;border-radius:6px;padding:0 9px;font-weight:800;margin-bottom:4px}.d-phones{display:grid;gap:6px;justify-items:end}.d-phone{display:flex;gap:6px}
+.ranges{flex:1 1 100%;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 18px}.range-pair{display:flex;align-items:center;gap:6px;font-size:13px}.range-pair b{min-width:44px}.range-pair input{width:80px;padding:9px;border:1px solid #cfdfea;border-radius:10px;font-size:16px}
+@media(max-width:700px){.range-pair{width:100%}.range-pair b{min-width:52px}.range-pair input{flex:1;width:0}}
+#d-pager{display:flex;gap:6px;justify-content:center;margin:14px 0 80px}#d-pager button,#d-pager select{min-height:42px;padding:0 12px;border:1px solid #0877b8;border-radius:10px;background:#fff;color:#0877b8;font:600 14px inherit}
