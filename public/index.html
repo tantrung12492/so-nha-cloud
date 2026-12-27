@@ -8,7 +8,7 @@
 <body>
   <header class="topbar"><div class="top-inner">
     <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
-    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="data-tab">Data</button><button id="khach-tab">Khách</button><button id="draft-tab">Soạn tin</button><button id="groups-tab">Link Group</button></nav>
+    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="data-tab">Data</button><button id="khach-tab">Khách</button></nav>
   </div></header>
   <main class="container">
     <div id="inventory-page">
@@ -27,31 +27,6 @@
       </section>
       <button class="primary" id="add" aria-label="Thêm sản phẩm">＋<span> Thêm sản phẩm</span></button>
     </div>
-    <section id="draft-page" hidden class="draft-workspace"><div class="eyebrow muted">FACEBOOK</div><h1>Soạn tin</h1>
-      <div class="draft-columns"><div class="draft-panel">
-        <div id="draft-product" class="muted-text">Chọn một căn trong Giỏ hàng rồi bấm Soạn tin.</div>
-        <label>SĐT liên hệ<input id="fb-contact" type="tel" placeholder="Số liên hệ gửi khách"></label>
-        <button class="primary" id="make-draft">✦ Tạo bài riêng cho nhóm đã chọn</button>
-        <p id="draft-help" class="muted-text">Mỗi nhóm sẽ nhận một nội dung khác nhau. Chọn nhóm tại Link Group.</p>
-        <div id="draft-variants" class="draft-variants"></div>
-        <div id="draft-images" class="image-share"></div>
-        <button class="secondary" id="draft-download" hidden>↓ Tải toàn bộ ảnh</button>
-      </div><aside class="draft-panel group-panel"><h2>Lượt đăng hỗ trợ</h2><p id="selected-summary" class="muted-text">Chưa chọn nhóm.</p><button class="secondary" id="open-groups">Chọn nhóm</button>
-        <div class="schedule-box"><h3>Khoảng cách nhắc đăng</h3><div class="schedule-range"><label>Từ (phút)<input id="delay-min" type="number" min="1" max="30" value="1"></label><label>Đến (phút)<input id="delay-max" type="number" min="1" max="30" value="30"></label></div>
-          <button class="primary" id="start-plan">Tạo lượt cho các nhóm</button><p class="muted-text">App xếp giờ ngẫu nhiên, mở từng nhóm và sao chép bài. Ông tự đính kèm ảnh rồi bấm Đăng trên Facebook. Giữ trang đang mở để nhận nhắc.</p>
-        </div>
-      </aside></div>
-      <div id="posting-plan" class="draft-panel posting-plan" hidden></div>
-    </section>
-    <section id="groups-page" hidden class="draft-workspace"><div class="eyebrow muted">FACEBOOK</div><h1>Link Group</h1><div class="draft-panel group-panel">
-        <label>Tìm nhóm<input id="group-search" type="search" placeholder="Tìm theo tên nhóm"></label>
-        <div class="group-tools"><span id="group-count"></span><button class="mini-btn" id="clear-groups">Bỏ chọn</button></div>
-        <div id="group-list"></div>
-        <details class="add-group"><summary>＋ Thêm nhóm Facebook</summary>
-        <form id="group-form"><label>Ghi chú tên nhóm<input id="group-name" placeholder="VD: Nhóm căn hộ cao cấp" required></label><label>Liên kết nhóm<input id="group-url" type="url" placeholder="https://www.facebook.com/groups/..." required></label><button class="secondary">＋ Lưu nhóm</button></form></details>
-        <p class="muted-text">Chọn sẵn các nhóm để lần sau không phải tick lại.</p>
-      </div><button class="primary" id="groups-done">Xong, về soạn tin</button>
-    </section>
     <section id="zalo-page" hidden class="draft-panel"><button class="secondary back-btn" id="zalo-back">← Quay lại</button><div class="eyebrow muted">CHIA SẺ</div><h1>Share Zalo</h1>
       <label>SĐT liên hệ gửi khách<input id="zalo-contact" type="tel" placeholder="Nhập một lần để dùng cho các tin sau"></label>
       <button class="secondary" id="save-contact">Lưu SĐT liên hệ</button>
@@ -74,7 +49,7 @@
       <div id="k-log"></div><label><span id="k-newnote">Ghi chú</span><textarea name="note" rows="4" placeholder="Có thể bỏ trống"></textarea></label>
       <button type="button" id="k-note">💾 Lưu ghi chú</button><div class="k-row"><button type="button" id="k-del">Xoá</button><button class="k-gold" id="k-save">Lưu khách</button></div></form></dialog></section>
   </main>
-  <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-share">Soạn tin</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
+  <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-share">Share</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
     <div class="editor-sticky"><div class="dialog-head"><h2 id="editor-title">Thêm sản phẩm</h2><button type="button" class="icon-btn close-btn" id="close-editor" aria-label="Đóng">✕</button></div></div>
     <div id="editor-gallery"></div>
