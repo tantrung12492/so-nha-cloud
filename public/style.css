@@ -130,21 +130,41 @@ input,select,textarea,.search,.secondary,.icon-btn{background:#fff;color:#23435a
 .ast{color:#d11}.bad :is(input,select,textarea){border:2px solid #d11;animation:flash .5s 4}@keyframes flash{50%{box-shadow:0 0 0 5px #d116}}
 .card{display:flex;flex-direction:column}.card .cover{flex:0 0 auto}.card-body{flex:1;display:flex;flex-direction:column}.upd{margin-top:auto;padding-top:8px}
 .card h3 .tw{display:inline-block;border:2px solid #111;border-radius:6px;padding:0 9px}.card h3 .cd{margin-left:1.2em}
-#khach-page:not([hidden]){display:grid;gap:24px;align-items:start;color:#1c1917}@media(min-width:900px){#khach-page:not([hidden]){grid-template-columns:1fr 1fr}}
-.k-head,.k-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.k-gold{background:#a16207;color:#fff;border:0;border-radius:10px;padding:12px 18px;font:600 15px inherit;font-family:inherit;cursor:pointer}
-#k-sum{border:2px solid #a16207;border-radius:12px;padding:14px;background:#fff;margin:10px 0}.k-cols{display:flex;margin:6px 0}.k-cols span{flex:1}.k-cols b{display:block;font-size:22px}
-#khach-page input,#khach-page textarea{box-sizing:border-box;width:100%;padding:11px;border:1px solid #d6d3d1;border-radius:8px;font:16px inherit;font-family:inherit}
-#k-tabs{display:flex;gap:8px;margin:10px 0}#k-tabs button{flex:1;min-height:44px;border:1px solid #a16207;border-radius:8px;background:#fff;color:#a16207}#k-tabs button.on{background:#a16207;color:#fff}
-.k-card{position:relative;background:#fff;border:1px solid #d6d3d1;border-radius:12px;padding:14px;margin:10px 0;cursor:pointer;display:grid;gap:5px}
-.k-x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:16px;cursor:pointer}
-.k-tag{font:600 12px inherit;font-family:inherit;border-radius:99px;padding:2px 9px;margin-left:8px;border:1.5px solid #5dcaa5;background:#e1f5ee}.k-tag.t0{border-color:#ef9f27;background:#faeeda}.k-tag.t1{border-color:#85b7eb;background:#e6f1fb}.k-tag.t2{border-color:#ed93b1;background:#fbeaf0}
-.k-badge{justify-self:end;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:#bae6fd}.k-badge.s1{background:#fde047}.k-badge.s2{background:#86efac}
-.k-line strong{color:#a16207}.k-card small{justify-self:start;background:#f5f5f4;border:1px solid #d6d3d1;border-radius:6px;padding:1px 8px}
-.k-import{display:inline-block;text-decoration:underline;cursor:pointer;padding:10px 0;font-size:13px}
-#k-dlg{width:min(460px,94vw);border:2px solid #a16207;border-radius:12px}#k-dlg:not([open]){display:none}
-@media(min-width:900px){#k-dlg[open]{position:sticky;top:10px;width:auto;margin:0;box-sizing:border-box}}
-.k-row{display:flex;gap:8px;margin:8px 0}.k-row>*{flex:1;min-width:0}#k-form label{display:block;margin:8px 0;font-weight:600;font-size:13px}
-#k-act{display:grid;grid-template-columns:3fr 1fr;gap:8px}#k-act a{text-align:center;border:1px solid #a16207;border-radius:8px;padding:9px;color:#a16207;text-decoration:none;font-weight:600}
-.k-radio{display:flex;gap:8px}#k-form .k-radio label{flex:1}.k-radio input{position:absolute;opacity:0;width:1px!important}.k-radio span{display:block;text-align:center;border:1px solid #a16207;border-radius:8px;padding:10px 4px;color:#a16207}.k-radio input:checked+span{background:#a16207;color:#fff}
+/* Giỏ hàng: ngày + nút luôn nằm đáy thẻ, ô tìm kiếm kéo hết hàng */
+.card .card-actions{margin-top:0}.filters .search{max-width:none;flex:1 1 260px}@media(max-width:700px){.filters .search{flex-basis:100%}}
+/* Khách hàng: chép kiểu của bản quản lý khách cũ */
+body.khach{background:#fafaf7!important}
+#khach-page:not([hidden]){display:grid;gap:40px;align-items:start;color:#1c1917;font-size:15px}
+@media(min-width:900px){#khach-page:not([hidden]){grid-template-columns:repeat(2,minmax(0,560px))}}
+.k-left{min-width:0}
+.k-head{position:sticky;top:0;z-index:4;background:#fafaf7;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #d6d3d1}.k-head h2{margin:0;font-size:22px}
+#khach-page button,#k-act a{font-family:inherit;font-size:15px;min-height:44px;border-radius:8px;cursor:pointer}
+#khach-page .k-gold{background:#a16207;color:#fff;border:0;font-weight:600;padding:0 18px;min-height:48px;border-radius:10px}
+#k-sum{border:2px solid #a16207;border-radius:12px;padding:14px;background:#fff;margin:12px 0}#k-sum small{color:#57534e;font-size:13px}.k-cols{display:flex;margin:6px 0}.k-cols span{flex:1}.k-cols b{display:block;font-size:22px}
+#khach-page input,#khach-page textarea{box-sizing:border-box;width:100%;height:44px;padding:0 12px;border:1px solid #d6d3d1;border-radius:8px;background:#fff;font-family:inherit;font-size:16px}#khach-page textarea{height:auto;padding:10px 12px}
+#k-tabs{display:flex;gap:8px;margin:12px 0}#k-tabs button{flex:1;border:1px solid #a16207;background:#fff;color:#a16207}#k-tabs button.on{background:#a16207;color:#fff;font-weight:600}
+.k-card{position:relative;background:#fff;border:1px solid #d6d3d1;border-radius:12px;padding:14px;margin:12px 0;cursor:pointer;display:grid;gap:4px}
+.k-card:hover{border-color:#a16207}.k-card.on{border:2px solid #a16207;background:#fffbeb}
+#khach-page .k-x{position:absolute;top:6px;right:8px;min-height:24px;border:0;background:none;color:#57534e;font-size:14px}#khach-page .k-x:hover{background:#d6d3d1}
+.k-tag{font-style:normal;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;margin-left:8px;border:1.5px solid transparent;white-space:nowrap}
+.t0{background:linear-gradient(#FAEEDA,#FAEEDA) padding-box,linear-gradient(90deg,#FAC775,#EF9F27) border-box;color:#633806}
+.t1{background:linear-gradient(#E6F1FB,#E6F1FB) padding-box,linear-gradient(90deg,#85B7EB,#7F77DD) border-box;color:#0C447C}
+.t2{background:linear-gradient(#FBEAF0,#FBEAF0) padding-box,linear-gradient(90deg,#ED93B1,#F0997B) border-box;color:#72243E}
+.t3{background:linear-gradient(#E1F5EE,#E1F5EE) padding-box,linear-gradient(90deg,#5DCAA5,#97C459) border-box;color:#085041}
+.k-badge{justify-self:end;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;box-shadow:0 1px 2px #0002}
+.s0{background:linear-gradient(135deg,#E0F2FE,#7DD3FC);color:#075985}.s1{background:linear-gradient(135deg,#FEF9C3,#FACC15);color:#713F12}.s2{background:linear-gradient(135deg,#DCFCE7,#4ADE80);color:#14532D}
+.k-line{display:flex;justify-content:space-between;gap:8px}.k-line strong{color:#a16207;font-size:16px}.k-line span{color:#57534e;font-size:13px}
+.k-card small{justify-self:start;font-size:12px;color:#57534e;background:#f5f5f4;border:1px solid #d6d3d1;border-radius:6px;padding:1px 8px}
+.k-foot{display:flex;gap:16px;align-items:center;flex-wrap:wrap}#khach-page .k-foot button{border:1px solid #a16207;background:#fff;color:#a16207;padding:0 14px}.k-import{text-decoration:underline;cursor:pointer;font-size:13px}
+#k-dlg{box-sizing:border-box;width:min(560px,96vw);max-height:92vh;overflow-y:auto;overscroll-behavior:contain;border:1px solid #d6d3d1;border-radius:12px;padding:16px;background:#fafaf7}#k-dlg:not([open]){display:none}
+@media(min-width:900px){#k-dlg[open]{position:sticky;top:8px;width:100%;max-height:calc(100vh - 16px);margin:0;border:0;padding:0 12px 16px 0}}
+.k-top{position:sticky;top:0;z-index:3;background:#fafaf7;display:flex;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid #d6d3d1}.k-top h3{margin:0;font-size:20px}
+#khach-page #k-close{border:1px solid #a16207;background:#fff;color:#a16207;padding:0 16px}
+.k-row{display:flex;gap:12px;margin:8px 0}.k-row>*{flex:1;min-width:0}#k-form label{display:block;margin:10px 0;font-weight:600;font-size:13px}
+#k-act{display:grid;grid-template-columns:3fr 1fr;gap:8px;margin-top:10px}#k-act a{display:grid;place-items:center;border:1px solid #a16207;background:#fff;color:#a16207;text-decoration:none;font-weight:600}
+#k-srcbox summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border:1px solid #d6d3d1;border-radius:8px;background:#fff;cursor:pointer}
+#k-opts{border:1px solid #d6d3d1;border-radius:8px;background:#fff;padding:4px;margin-top:4px}#khach-page #k-opts button{display:block;width:100%;text-align:left;border:0;background:none}#k-opts .k-tag,#k-pick .k-tag{margin:0}
+.k-radio{display:flex;gap:8px}#k-form .k-radio label{flex:1;margin:4px 0}#khach-page .k-radio input{position:absolute;opacity:0;width:1px;height:1px}.k-radio span{display:flex;justify-content:center;align-items:center;min-height:44px;border:1px solid #a16207;border-radius:8px;background:#fff;color:#a16207;font-size:15px}.k-radio input:checked+span{background:#a16207;color:#fff}
+#k-log p{margin:6px 0;border-left:3px solid #a16207;background:#fff;padding:6px 10px;border-radius:0 8px 8px 0}
+#khach-page #k-del{flex:1;border:1px solid #b91c1c;background:#fff;color:#b91c1c}#khach-page #k-save{flex:2}#khach-page #k-note{width:100%;border:1px solid #a16207;background:#fff;color:#a16207}
 .ast{color:#d11}

@@ -556,23 +556,35 @@ const pad=n=>String(n).padStart(2,'0');
 const when=t=>{const d=new Date(t),h=d.getHours();return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' - '+(h%12||12)+':'+pad(d.getMinutes())+(h<12?'am':'pm');};
 const money=c=>!c.to?'Chưa rõ tiền':!c.from?'tối đa '+c.to+' Tỷ':c.from===c.to?c.to+' Tỷ':c.from+' - '+c.to+' Tỷ';
 const mask=p=>'*******'+digits(p).slice(-3);
+const tag=s=>'<em class="k-tag t'+(SRC.includes(s)?SRC.indexOf(s):3)+'">'+esc(s)+'</em>';
+function setSource(v){const custom=v==='Khác'||(!!v&&!SRC.includes(v)),i=$('#k-source');i.hidden=!custom;i.value=v==='Khác'?'':v;
+  $('#k-pick').innerHTML=v?tag(custom?'Khác':v):'Chọn nguồn khách';$('#k-srcbox').open=false;}
+$('#k-opts').innerHTML=[...SRC,'Khác'].map(v=>'<button type="button" data-s="'+v+'">'+tag(v)+'</button>').join('');
+$('#k-opts').onclick=e=>{const b=e.target.closest('[data-s]');if(b)setSource(b.dataset.s);};
+$('#k-export').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"';};
+  const rows=[['Tên','SĐT 1','SĐT 2','Nhu cầu','Từ (tỷ)','Đến (tỷ)','Nguồn','Trạng thái','Ghi chú'],...customersList.map(c=>[c.name,c.phone,c.phone2,c.need,c.from,c.to,c.source,c.status,(c.notes||[]).map(n=>n.x+' ('+when(n.t)+')').join('\n')])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='khach-hang.csv';a.click();};
 function kStats(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);const a=+d,b=a-6048e5;
   const t=customersList.map(c=>+new Date(c.createdAt)),n=t.filter(v=>v>=a).length,m=t.filter(v=>v>=b&&v<a).length;
   $('#k-sum').innerHTML='<small>Khách mới theo tuần (từ thứ Hai, tuần này từ '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+')</small><div class="k-cols"><span>Tuần này<b>'+n+'</b></span><span>Tuần trước<b>'+m+'</b></span><span>Tất cả<b>'+customersList.length+'</b></span></div><strong style="color:'+(n<m?'#b91c1c':'#15803d')+'">'+(n===m?'Bằng tuần trước':(n>m?'▲ Tăng ':'▼ Giảm ')+Math.abs(n-m)+' khách')+'</strong>';}
 function kDraw(){kStats();const q=norm($('#k-q').value),qd=digits(q);
   $('#k-tabs').innerHTML=['',...ST].map(s=>'<button type="button" data-f="'+s+'" class="'+(kFilter===s?'on':'')+'">'+(s||'Tất cả')+'</button>').join('');
   const list=customersList.filter(c=>(!kFilter||c.status===kFilter)&&(norm([c.name,c.need,c.source,...(c.notes||[]).map(n=>n.x)].join(' ')).includes(q)||(qd&&digits(c.phone+' '+c.phone2).includes(qd)))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-  $('#k-list').innerHTML=list.map(c=>'<div class="k-card" data-k="'+esc(c.id)+'"><button class="k-x" data-x aria-label="Xoá khách">✕</button><div><b>'+esc(c.name||'(chưa tên)')+'</b>'+(c.source?'<em class="k-tag t'+SRC.indexOf(c.source)+'">'+esc(c.source)+'</em>':'')+'</div><span class="k-badge s'+ST.indexOf(c.status)+'">'+esc(c.status)+'</span><div>'+esc(c.need||'—')+'</div><div class="k-line"><strong>TC: '+esc(money(c))+'</strong><span>'+[c.phone,c.phone2].filter(digits).map(mask).join(' · ')+'</span></div><small>Cập nhật: '+when(c.updatedAt)+'</small></div>').join('')||'<p>Chưa có khách.</p>';}
+  $('#k-list').innerHTML=list.map(c=>'<div class="k-card'+(kDlg.open&&current?.id===c.id?' on':'')+'" data-k="'+esc(c.id)+'"><button class="k-x" data-x aria-label="Xoá khách">✕</button><div><b>'+esc(c.name||'(chưa tên)')+'</b>'+(c.source?tag(c.source):'')+'</div><span class="k-badge s'+ST.indexOf(c.status)+'">'+esc(c.status)+'</span><div>'+esc(c.need||'—')+'</div><div class="k-line"><strong>TC: '+esc(money(c))+'</strong><span>'+[c.phone,c.phone2].filter(digits).map(mask).join(' · ')+'</span></div><small>Cập nhật: '+when(c.updatedAt)+'</small></div>').join('')||'<p>Chưa có khách.</p>';}
 const kLoad=()=>kApi('GET').then(v=>{customersList=v;kDraw();}).catch(e=>toast(e.message));
 function kOpen(c){current=c;kForm.reset();if(c)for(const n of ['phone','phone2','name','need','from','to','source','status'])kForm.elements[n].value=c[n]||(n==='status'?ST[0]:'');
   $('#k-title').textContent=c?(c.name||'(chưa tên)'):'Thêm khách';
   $('#k-act').innerHTML=c?[c.phone,c.phone2].filter(digits).map(p=>'<a href="tel:'+digits(p)+'">📞 Gọi '+esc(p)+'</a><a class="zl" href="https://zalo.me/'+digits(p)+'" target="_blank" rel="noopener">Zalo</a>').join(''):'';
   $('#k-log').innerHTML=(c?.notes||[]).map(n=>'<p><small>'+when(n.t)+'</small><br>'+esc(n.x)+'</p>').join('');
-  $('#k-del').hidden=!c;if(kDlg.open)kDlg.close();wide.matches?kDlg.show():kDlg.showModal();}
+  $('#k-del').hidden=$('#k-note').hidden=!c;$('#k-save').textContent=c?'Cập nhật':'Lưu khách';setSource(c?.source||'');
+  if(kDlg.open)kDlg.close();wide.matches?kDlg.show():kDlg.showModal();kDlg.scrollTop=0;kDraw();}
+kDlg.addEventListener('close',()=>setTimeout(()=>{if(!kDlg.open)kDraw();}));
 async function kRemove(c){if(!confirm('Bạn có chắc không? Xoá khách '+(c.name||'')+' là mất luôn ghi chú.'))return;
   try{await kApi('DELETE',c.id);kDlg.close();await kLoad();}catch(err){toast(err.message);}}
 kForm.onsubmit=async e=>{e.preventDefault();if(kSaving)return;kSaving=true;
-  const d=Object.fromEntries(new FormData(kForm)),note=d.note.trim();delete d.note;
+  const d=Object.fromEntries(new FormData(kForm)),note=d.note.trim();delete d.note;d.source=d.source.trim();
+  const same=customersList.find(c=>c.id!==current?.id&&digits(d.phone)&&[c.phone,c.phone2].map(digits).includes(digits(d.phone)));
+  if(!d.source||same&&!confirm('SĐT này đã có ở khách '+(same.name||'(chưa tên)')+'. Vẫn lưu?')){kSaving=false;if(!d.source)toast('Chọn nguồn khách.');return;}
   d.notes=[...(current?.notes||[]),...(note?[{t:Date.now(),x:note}]:[])];d.createdAt=current?.createdAt;
   try{await kApi(current?'PUT':'POST',current?.id,d);kDlg.close();await kLoad();}catch(err){toast(err.message);}finally{kSaving=false;}};
 function csvRows(s){const rows=[[]];let v='',q=false;s=s.replace(/^\ufeff/,'');
@@ -583,15 +595,22 @@ $('#k-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;let
   try{const rows=csvRows(await file.text());if(rows[0][1]!=='SĐT 1')throw Error('Sai file. Chọn file xuất từ app khách cũ.');
     await kLoad();
     for(const r of rows.slice(1)){const [name,phone,phone2,need,from,to,source,status,note]=r.map(v=>String(v||'').replace(/^'/,''));
-      if(!name&&!phone)continue;if(customersList.some(c=>c.name===name&&digits(c.phone)===digits(phone)))continue;
-      const m=/\((\d\d)\/(\d\d)\/(\d{4})/.exec(note),made=m?new Date(+m[3],m[2]-1,+m[1]):new Date(2000,0,1);
-      await kApi('POST',null,{name,phone,phone2,need,from,to,source,status,notes:note?[{t:+made,x:note}]:[],createdAt:made.toISOString()});added++;}
-    toast('Đã nhập '+added+' khách.');}catch(err){toast(err.message+' (đã nhập '+added+')');}
+      if(!name&&!phone)continue;
+      // Tách từng ghi chú kèm ngày giờ gốc
+      const notes=[];let rest=String(note),m;const re=/([\s\S]*?)\s*\((\d\d)\/(\d\d)\/(\d{4}) - (\d+):(\d\d)(am|pm)\)/;
+      while((m=re.exec(rest))){notes.push({t:+new Date(+m[4],m[3]-1,+m[2],m[5]%12+(m[7]==='pm'?12:0),+m[6]),x:m[1].trim()});rest=rest.slice(m[0].length);}
+      if(rest.trim())notes.push({t:+new Date(2000,0,1),x:rest.trim()});
+      const times=notes.map(n=>n.t).filter(t=>t>+new Date(2001,0,1));
+      const data={name,phone,phone2,need,from,to,source,status,notes,createdAt:new Date(times.length?Math.min(...times):+new Date(2000,0,1)).toISOString(),updatedAt:times.length?new Date(Math.max(...times)).toISOString():undefined};
+      const old=customersList.find(c=>c.name===name&&digits(c.phone)===digits(phone));
+      if(!old){await kApi('POST',null,data);added++;}
+      else if(data.updatedAt&&(old.notes||[]).length<=1){await kApi('PUT',old.id,{...old,...data,keepDate:true});added++;}}
+    toast('Đã nhập/cập nhật '+added+' khách.');}catch(err){toast(err.message+' (đã nhập '+added+')');}
   e.target.value='';await kLoad();};
 $('#k-del').onclick=()=>kRemove(current);$('#k-add').onclick=()=>kOpen(null);$('#k-close').onclick=()=>kDlg.close();
 $('#k-tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(b){kFilter=b.dataset.f;kDraw();}};
 $('#k-list').onclick=e=>{const card=e.target.closest('[data-k]');if(!card)return;const c=customersList.find(v=>v.id===card.dataset.k);e.target.closest('[data-x]')?kRemove(c):kOpen(c);};
 $('#k-q').oninput=kDraw;
-const basePage=page;page=function(name){if(name!=='khach'){if(kDlg.open)kDlg.close();$('#khach-page').hidden=true;$('#khach-tab').classList.remove('active');return basePage(name);}
-  basePage('inventory');$('#inventory-page').hidden=true;$('#khach-page').hidden=false;$('#inventory-tab').classList.remove('active');$('#khach-tab').classList.add('active');kLoad();};
+const basePage=page;page=function(name){if(name!=='khach'){if(kDlg.open)kDlg.close();$('#khach-page').hidden=true;$('#khach-tab').classList.remove('active');document.body.classList.remove('khach');return basePage(name);}
+  basePage('inventory');$('#inventory-page').hidden=true;$('#khach-page').hidden=false;$('#inventory-tab').classList.remove('active');$('#khach-tab').classList.add('active');document.body.classList.add('khach');kLoad();};
 $('#khach-tab').onclick=()=>page('khach');

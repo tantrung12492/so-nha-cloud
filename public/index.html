@@ -63,15 +63,16 @@
   <section id="khach-page" hidden><div class="k-left">
       <div class="k-head"><h2>Quản lý khách hàng</h2><button class="k-gold" id="k-add">+ Thêm khách</button></div>
       <div id="k-sum"></div><input id="k-q" placeholder="Gõ tên, SĐT, nhu cầu, ghi chú…"><div id="k-tabs"></div><div id="k-list"></div>
-      <label class="k-import">Nhập khách từ file CSV<input type="file" id="k-file" accept=".csv" hidden></label></div>
-    <dialog id="k-dlg"><form id="k-form"><h3 id="k-title"></h3><div id="k-act"></div>
-      <div class="k-row"><label>SĐT 1<input name="phone" inputmode="tel"></label><label>SĐT 2<input name="phone2" inputmode="tel"></label></div>
+      <div class="k-foot"><button type="button" id="k-export">Xuất Excel</button><label class="k-import">Nhập khách từ file CSV<input type="file" id="k-file" accept=".csv" hidden></label></div></div>
+    <dialog id="k-dlg"><form id="k-form"><div class="k-top"><button type="button" id="k-close">✕ Đóng</button><h3 id="k-title"></h3></div><div id="k-act"></div>
+      <div class="k-row"><label>SĐT 1<input name="phone" inputmode="tel"></label><label>SĐT 2 (nếu có)<input name="phone2" inputmode="tel" placeholder="Không bắt buộc"></label></div>
       <label>Tên<input name="name"></label><label>Nhu cầu<input name="need"></label>
       <div class="k-row"><label>Từ (tỷ)<input name="from" inputmode="decimal"></label><label>Đến (tỷ)<input name="to" inputmode="decimal"></label></div>
-      <label>Nguồn khách *<input name="source" list="k-src" required></label><datalist id="k-src"><option>Dán bảng</option><option>Đăng tin</option><option>Video</option></datalist>
+      <label>Nguồn khách *</label><details id="k-srcbox"><summary><span id="k-pick"></span><span>▾</span></summary><div id="k-opts"></div></details>
+      <input name="source" id="k-source" placeholder="Ví dụ: Người quen giới thiệu" hidden><b>Trạng thái</b>
       <div class="k-radio"><label><input type="radio" name="status" value="Chưa gặp" checked><span>Chưa gặp</span></label><label><input type="radio" name="status" value="Đã gặp"><span>Đã gặp</span></label><label><input type="radio" name="status" value="Đã đi xem"><span>Đã đi xem</span></label></div>
       <div id="k-log"></div><label>Ghi chú mới<textarea name="note" rows="3"></textarea></label>
-      <div class="k-row"><button type="button" class="danger" id="k-del">Xoá</button><button type="button" class="secondary" id="k-close">Đóng</button><button class="k-gold">Lưu</button></div></form></dialog></section>
+      <button type="submit" id="k-note">💾 Lưu ghi chú</button><div class="k-row"><button type="button" id="k-del">Xoá</button><button class="k-gold" id="k-save">Lưu khách</button></div></form></dialog></section>
   </main>
   <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-share">Soạn tin</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
