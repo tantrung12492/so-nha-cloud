@@ -564,7 +564,7 @@ const kLoad=()=>kApi('GET').then(v=>{customersList=v;kDraw();}).catch(e=>toast(e
 function kOpen(c){current=c;kForm.reset();if(c)for(const n of ['phone','phone2','name','need','from','to','source','status'])kForm.elements[n].value=c[n]||(n==='status'?ST[0]:'');
   $('#k-title').textContent=c?(c.name||'(chưa tên)'):'Thêm khách';
   $('#k-act').innerHTML=c?[c.phone,c.phone2].filter(digits).map(p=>'<a href="tel:'+digits(p)+'">📞 Gọi '+esc(p)+'</a><a class="zl" href="https://zalo.me/'+digits(p)+'" target="_blank" rel="noopener">Zalo</a>').join(''):'';
-  $('#k-log').innerHTML=(c?.notes||[]).map(n=>'<p><small>'+when(n.t)+'</small><br>'+esc(n.x)+'</p>').join('');
+  noteEdit=noteDel=null;kNotes();$('#k-newnote').textContent=c?'Thêm ghi chú mới':'Ghi chú';
   $('#k-del').hidden=$('#k-note').hidden=!c;$('#k-save').textContent=c?'Cập nhật':'Lưu khách';setSource(c?.source||'');
   if(kDlg.open)kDlg.close();wide.matches?kDlg.show():kDlg.showModal();kDlg.scrollTop=0;kDraw();}
 kDlg.addEventListener('close',()=>setTimeout(()=>{if(!kDlg.open)kDraw();}));
@@ -609,3 +609,21 @@ $('#clean-photos').onclick=async()=>{
     if(!confirm('Có '+n+' ảnh không thuộc căn nào. Xoá vĩnh viễn?'))return;
     toast('Đã xoá '+await call(true)+' ảnh.');}catch(err){toast(err.message);}
 };
+// Ghi chú: xem, sửa, xoá, lưu ngay như bản cũ
+let noteEdit=null,noteDel=null;
+function noteView(n){const m=/\s*\((\d\d\/\d\d\/\d{4} - \d+:\d\d[ap]m)\)\s*$/.exec(n.x);return {text:m?n.x.slice(0,m.index):n.x,time:m?m[1]:when(n.t)};}
+function kNotes(){const list=current?.notes||[];
+  $('#k-log').innerHTML=!current?'':'<b>Ghi chú ('+list.length+')</b>'+(list.map((n,i)=>{const v=noteView(n);
+    if(noteEdit===i)return '<div class="k-note edit"><textarea id="k-ned" rows="4" aria-label="Sửa ghi chú">'+esc(v.text)+'</textarea><div class="k-row"><button type="button" data-n="cancel">Huỷ</button><button type="button" class="on" data-n="ok" data-i="'+i+'">Lưu sửa</button></div></div>';
+    return '<div class="k-note"><div>'+esc(v.text)+' <span>· '+v.time+(n.e?' · đã sửa '+when(n.e):'')+'</span></div><button type="button" data-n="edit" data-i="'+i+'" aria-label="Sửa ghi chú">✏️</button><button type="button" class="'+(noteDel===i?'go':'')+'" data-n="del" data-i="'+i+'" aria-label="Xoá ghi chú">'+(noteDel===i?'Xoá?':'✕')+'</button></div>';}).join('')||'<p>Chưa có ghi chú.</p>');}
+let noteBusy=false;
+async function kSaveNotes(notes){if(noteBusy)return false;noteBusy=true;
+  try{current=await kApi('PUT',current.id,{...current,notes});noteEdit=noteDel=null;kNotes();await kLoad();return true;}catch(err){toast(err.message);return false;}finally{noteBusy=false;}}
+$('#k-log').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const i=Number(b.dataset.i),a=b.dataset.n,notes=[...current.notes];
+  if(a==='edit'){noteEdit=i;noteDel=null;kNotes();}
+  else if(a==='cancel'){noteEdit=null;kNotes();}
+  else if(a==='ok'){const x=$('#k-ned').value.trim();if(!x)return toast('Ghi chú đang trống.');const t=noteView(notes[i]);notes[i]={...notes[i],x:t.text===notes[i].x?x:x+' ('+t.time+')',e:Date.now()};kSaveNotes(notes);}
+  else if(noteDel!==i){noteDel=i;kNotes();}
+  else{notes.splice(i,1);kSaveNotes(notes);}};
+$('#k-note').onclick=async()=>{const box=kForm.elements.note,x=box.value.trim();if(!x)return toast('Gõ ghi chú mới vào ô trước đã.');
+  if(await kSaveNotes([...(current.notes||[]),{t:Date.now(),x}])){box.value='';toast('Đã lưu ghi chú.');}};
