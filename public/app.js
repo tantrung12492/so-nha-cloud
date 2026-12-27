@@ -337,9 +337,10 @@ function makeDraft() {
 }
 $('#draft-download').onclick=()=>downloadPhotos(items.find(v=>v.id===draftItemId)?.images||[]).catch(()=>toast('Không tải được ảnh.'));
 function page(name) {
-  for(const p of ['inventory','draft','groups','zalo','khach']) $('#'+p+'-page').hidden=p!==name;
-  for(const p of ['inventory','draft','groups','khach']) $('#'+p+'-tab').classList.toggle('active',name===p);
+  for(const p of ['inventory','draft','groups','zalo','khach','data']) $('#'+p+'-page').hidden=p!==name;
+  for(const p of ['inventory','draft','groups','khach','data']) $('#'+p+'-tab').classList.toggle('active',name===p);
   document.body.classList.toggle('khach',name==='khach');
+  if(name==='data') dLoad();
   if(name==='khach') kLoad(); else if($('#k-dlg').open) $('#k-dlg').close();
   window.scrollTo(0,0);
 }
@@ -627,3 +628,26 @@ $('#k-log').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const 
   else{notes.splice(i,1);kSaveNotes(notes);}};
 $('#k-note').onclick=async()=>{const box=kForm.elements.note,x=box.value.trim();if(!x)return toast('Gõ ghi chú mới vào ô trước đã.');
   if(await kSaveNotes([...(current.notes||[]),{t:Date.now(),x}])){box.value='';toast('Đã lưu ghi chú.');}};
+
+// Data thô nhập từ Excel
+let leads=[];
+function dDraw(){const q=norm($('#d-q').value),list=leads.filter(r=>norm(Object.values(r).join(' ')).includes(q));
+  $('#d-sum').textContent=list.length+' / '+leads.length+' dòng'+(list.length>200?' · hiện 200 dòng đầu, gõ để lọc':'');
+  $('#d-list').innerHTML=list.slice(0,200).map(r=>{const p=r.phone.replace(/\D/g,'');return '<div class="d-row"><div><b>'+esc(r.name||'(chưa tên)')+'</b><br>'+esc([r.code,r.price].filter(Boolean).join(' · '))+'</div>'+(p?'<a href="tel:'+p+'">📞 '+esc(r.phone)+'</a><a href="https://zalo.me/'+p+'" target="_blank" rel="noopener">Zalo</a>':'')+'</div>';}).join('')||'<p>Chưa có dữ liệu.</p>';}
+async function dCall(method,data){const r=await fetch('/api/data',{method,headers:{'Content-Type':'application/json'},body:data&&JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}
+const dLoad=()=>dCall('GET').then(v=>{leads=v;dDraw();}).catch(e=>toast(e.message));
+const loadScript=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>fail(Error('Không tải được bộ đọc Excel.'));document.head.append(s);});
+$('#d-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;
+  try{toast('Đang đọc file...');if(!window.XLSX)await loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+    const book=XLSX.read(await file.arrayBuffer()),rows=XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{header:1,defval:'',raw:false});
+    const keys={name:/ten|chu nha|khach/,phone:/sdt|dien thoai|phone|so dt/,code:/ma can|ma/,price:/gia/};
+    const head=rows.findIndex(r=>r.some(c=>keys.phone.test(norm(String(c)))));
+    if(head<0)throw Error('Không thấy cột SĐT trong file.');
+    const titles=rows[head].map(c=>norm(String(c)));
+    const at=Object.fromEntries(Object.entries(keys).map(([k,re])=>[k,titles.findIndex(t=>re.test(t))]));
+    const data=rows.slice(head+1).map(r=>{const o=Object.fromEntries(Object.entries(at).map(([k,i])=>[k,String(i<0?'':r[i]).trim()]));if(/^[35789]\d{8}$/.test(o.phone))o.phone='0'+o.phone;return o;}).filter(o=>o.phone||o.code);
+    const out=await dCall('POST',{rows:data});toast('Đã nhập '+out.count+' dòng.');await dLoad();}catch(err){toast(err.message);}
+  e.target.value='';};
+$('#d-q').oninput=dDraw;
+$('#d-clear').onclick=async()=>{if(!confirm('Xoá TOÀN BỘ data thô của cả nhóm?'))return;try{await dCall('DELETE');await dLoad();}catch(err){toast(err.message);}};
+$('#data-tab').onclick=()=>page('data');

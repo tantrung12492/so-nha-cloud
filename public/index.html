@@ -2,13 +2,13 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f2f8fc"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#f2f8fc"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css"><title>Sổ Nhà · Giỏ hàng</title>
 </head>
 <body>
   <header class="topbar"><div class="top-inner">
     <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
-    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="khach-tab">Khách</button><button id="draft-tab">Soạn tin</button><button id="groups-tab">Link Group</button></nav>
+    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="data-tab">Data</button><button id="khach-tab">Khách</button><button id="draft-tab">Soạn tin</button><button id="groups-tab">Link Group</button></nav>
   </div></header>
   <main class="container">
     <div id="inventory-page">
@@ -59,7 +59,8 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><a class="secondary" href="https://chat.zalo.me/" target="_blank" rel="noopener">Mở Zalo</a><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
-  <section id="khach-page" hidden><div class="k-left">
+  <section id="data-page" hidden><div class="d-bar"><label class="primary d-btn">＋ Nhập Excel<input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden></label><input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá"><button type="button" class="link-btn" id="d-clear">Xoá hết data</button></div><p id="d-sum"></p><div id="d-list"></div></section>
+    <section id="khach-page" hidden><div class="k-left">
       <div class="k-head"><h2>Quản lý khách hàng</h2><button class="k-gold" id="k-add">+ Thêm khách</button></div>
       <div id="k-sum"></div><input id="k-q" placeholder="Gõ tên, SĐT, nhu cầu, ghi chú…"><div id="k-tabs"></div><div id="k-list"></div>
       <div class="k-foot"><button type="button" id="k-export">Xuất Excel</button><label class="k-import">Nhập khách từ file CSV<input type="file" id="k-file" accept=".csv" hidden></label></div></div>

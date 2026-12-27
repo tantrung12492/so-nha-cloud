@@ -72,10 +72,31 @@
       const button=document.createElement('button');button.textContent='Đăng xuất';
       button.style.cssText='border:0;background:none;padding:4px;color:#b32935;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer';
       button.onclick=()=>{remember(null);location.reload();};
-      bar.append(hello,button);document.querySelector('.topbar').prepend(bar);
+      const change=document.createElement('button');change.textContent='Đổi mật khẩu';
+      change.style.cssText=button.style.cssText;change.style.color='#0877b8';change.onclick=()=>passwordBox(false);
+      const clean=document.querySelector('#clean-photos');clean.textContent='🧹 Dọn ảnh';clean.style.cssText='margin:0 auto 0 0';
+      bar.style.flexWrap='wrap';bar.append(clean,hello,change,button);document.querySelector('.topbar').prepend(bar);
     }
   }
-    function panel(message='') {
+    function passwordBox(recovery) {
+    const box=document.createElement('dialog');box.style.cssText='width:min(360px,92vw)';
+    box.innerHTML='<form style="display:grid;gap:10px"><h3 style="margin:0">'+(recovery?'Đặt mật khẩu mới':'Đổi mật khẩu')+'</h3>'
+      +(recovery?'':'<input name="old" type="password" required placeholder="Mật khẩu hiện tại" autocomplete="current-password" style="padding:12px">')
+      +'<input name="password" type="password" required minlength="8" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" autocomplete="new-password" style="padding:12px"><input name="again" type="password" required placeholder="Gõ lại mật khẩu mới" autocomplete="new-password" style="padding:12px"><label><input type="checkbox" data-show> Hiện mật khẩu</label><p role="status" style="margin:0;color:#b32935"></p><button class="primary">Lưu</button><button type="button" data-close>Đóng</button></form>';
+    document.body.append(box);box.showModal();
+    box.addEventListener('close',()=>box.remove());
+    box.querySelector('[data-close]').onclick=()=>box.close();
+    box.querySelector('[data-show]').onchange=e=>box.querySelectorAll('input:not([type=checkbox])').forEach(i=>i.type=e.target.checked?'text':'password');
+    box.querySelector('form').onsubmit=async e=>{
+      e.preventDefault();const f=new FormData(e.target),status=box.querySelector('[role=status]');
+      if(f.get('password')!==f.get('again')) {status.textContent='Hai lần gõ không giống nhau.';return;}
+      const r=await window.fetch('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old:f.get('old'),password:f.get('password'),recovery})});
+      const out=await r.json();
+      if(!r.ok) {status.textContent=out.error;return;}
+      box.close();alert('Đã đổi mật khẩu.');
+    };
+  }
+  function panel(message='') {
     const overlay=document.createElement('div');overlay.id='login-panel';
     overlay.innerHTML=`<style>
 #login-panel{position:fixed;inset:0;z-index:1000;overflow:auto;display:grid;place-items:center;padding:16px;background:linear-gradient(140deg,#0f4c75,#1b8fc4 55%,#7fd0e0)}
@@ -97,6 +118,7 @@
 <label>Mật khẩu<span class="pw"><input name="password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu"><button type="button" class="eye" aria-label="Hiện mật khẩu">👁</button></span></label>
 <label class="keep"><input name="keep" type="checkbox" checked> Ghi nhớ đăng nhập</label>
 <button class="primary" type="submit">Đăng nhập</button>
+<button type="button" data-forgot style="border:0;background:none;text-decoration:underline;color:#0877b8;cursor:pointer">Quên mật khẩu?</button>
 <p role="status"></p>
 </form>`;
     overlay.querySelector('p').textContent=message;document.body.append(overlay);
@@ -105,6 +127,12 @@
       const show=password.type==='password';
       password.type=show?'text':'password';eye.textContent=show?'🙈':'👁';
       eye.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu');
+    };
+    overlay.querySelector('[data-forgot]').onclick=async()=>{
+      const email=overlay.querySelector('[name=email]').value.trim(),status=overlay.querySelector('p');
+      if(!email) {status.textContent='Gõ email vào ô trên trước.';return;}
+      const r=await nativeFetch('/api/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+      status.textContent=r.ok?'Đã gửi (nếu email có tài khoản). Mở hộp thư và bấm link.':(await r.json()).error;
     };
     overlay.querySelector('form').onsubmit=async e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
@@ -125,6 +153,11 @@
       const r=await nativeFetch('/api/config');const config=await r.json();
       cloud=config.cloud;
       if(!config.configured) {panel('Chưa cấu hình Supabase. Xem README.md.');return;}
+      const link=new URLSearchParams(location.hash.slice(1));
+      if(cloud && link.get('type')==='recovery' && link.get('access_token')) {
+        remember({access_token:link.get('access_token'),refresh_token:link.get('refresh_token')});
+        history.replaceState(null,'',location.pathname);loadApp();passwordBox(true);return;
+      }
       if(cloud && !session?.access_token) panel();
       else loadApp();
     } catch {panel('Không kết nối được máy chủ.');}
