@@ -8,7 +8,7 @@
 <body>
   <header class="topbar"><div class="top-inner">
     <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
-    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="draft-tab">Soạn tin</button><button id="groups-tab">Link Group</button></nav>
+    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="khach-tab">Khách</button><button id="draft-tab">Soạn tin</button><button id="groups-tab">Link Group</button></nav>
   </div></header>
   <main class="container">
     <div id="inventory-page">
@@ -16,7 +16,7 @@
       <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 300 170" fill="none"><circle cx="158" cy="82" r="70" fill="white" opacity=".2"/><g fill="#edf2ff"><path d="M38 145V85l38-17 20 11v66zM91 145V40l42-18 25 14v109zM151 145V64l42-18 25 15v84zM213 145v-42l30-13 22 12v43z"/></g><g fill="#a0b4ef"><path d="m76 68 20 11v66H76zM133 22l25 14v109h-25zM193 46l25 15v84h-25zM243 90l22 12v43h-22z"/></g><g stroke="#819be1" stroke-width="5" stroke-dasharray="5 7"><path d="M101 48v91M113 43v96M125 38v101M162 72v67M174 67v72M186 62v77M47 92v47M59 86v53"/></g><path d="M16 146h270" stroke="white" stroke-width="2"/></svg></div></section>
       <section class="stats" id="stats"></section>
       <section><div class="section-head"><div><div class="eyebrow muted">DANH SÁCH</div><h2>Sản phẩm</h2></div><span id="count" class="count"></span></div>
-        <div class="filters"><div class="search"><span>⌕</span><input id="search" placeholder="Tìm dự án, mã căn, địa chỉ..."></div><select id="type" aria-label="Loại hình"><option value="">Tất cả loại hình</option><option>Nhà phố</option><option>Chung cư</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select><div class="segments" id="deal-filter"><button data-deal="Bán">Bán</button><button data-deal="Thuê">Thuê</button></div><button class="secondary" id="reset-filters">Xoá lọc</button></div>
+        <div class="filters"><div class="search"><span>⌕</span><input id="search" placeholder="Tìm dự án, mã căn, địa chỉ..."></div><select id="type" aria-label="Loại hình"><option value="">Tất cả loại hình</option><option>Nhà phố</option><option>Chung cư</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select><div class="segments" id="deal-filter"><button data-deal="">Tất cả</button><button data-deal="Bán">Bán</button><button data-deal="Thuê">Thuê</button></div><button class="secondary" id="reset-filters">Xoá lọc</button></div>
         <div class="extra-filters filter-toolbar" aria-label="Bộ lọc chi tiết">
           <details class="price-filter"><summary>Khoảng giá</summary><div class="price-popover"><input id="min-price" inputmode="decimal" placeholder="Từ" aria-label="Giá từ"><input id="max-price" inputmode="decimal" placeholder="Đến" aria-label="Giá đến"><select id="range-unit" aria-label="Đơn vị lọc"><option value="billion">Tỷ VNĐ</option><option value="million">Triệu VNĐ</option><option value="usd">USD</option></select><button class="secondary" id="clear-range">Xóa khoảng</button></div></details>
           <select id="filter-direction" aria-label="Lọc hướng"></select><input id="filter-view" placeholder="View..." aria-label="Lọc view">
@@ -60,7 +60,15 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><a class="secondary" href="https://chat.zalo.me/" target="_blank" rel="noopener">Mở Zalo</a><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
+  <section id="khach-page" hidden><div class="k-row"><button class="primary" id="k-add">＋ Thêm khách</button><input id="k-q" placeholder="Tên, SĐT, nhu cầu, ghi chú"><select id="k-st"><option value="">Tất cả</option></select></div><p id="k-sum"></p><div id="k-list"></div></section>
   </main>
+  <dialog id="k-dlg"><form id="k-form"><div id="k-act" class="k-row"></div>
+    <label>SĐT 1<input name="phone" inputmode="tel"></label><label>SĐT 2<input name="phone2" inputmode="tel"></label><label>Tên<input name="name"></label><label>Nhu cầu<input name="need"></label>
+    <div class="k-row"><label>Từ (tỷ)<input name="from" inputmode="decimal"></label><label>Đến (tỷ)<input name="to" inputmode="decimal"></label></div>
+    <label>Nguồn khách *<input name="source" list="k-src" required></label><datalist id="k-src"><option>Dán bảng</option><option>Đăng tin</option><option>Video</option></datalist>
+    <label>Trạng thái<select name="status"><option>Chưa gặp</option><option>Đã gặp</option><option>Đã đi xem</option></select></label>
+    <div id="k-log"></div><label>Ghi chú mới<textarea name="note" rows="3"></textarea></label>
+    <div class="k-row"><button type="button" class="danger" id="k-del">Xoá</button><button type="button" class="secondary" id="k-close">Đóng</button><button class="primary">Lưu</button></div></form></dialog>
   <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-share">Soạn tin</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
     <div class="editor-sticky"><div class="dialog-head"><h2 id="editor-title">Thêm sản phẩm</h2><button type="button" class="icon-btn close-btn" id="close-editor" aria-label="Đóng">✕</button></div></div>
@@ -83,10 +91,10 @@
         <label class="full">Kết cấu<input name="structure" placeholder="VD: Hầm 7 tầng"></label>
         <label class="full">Địa chỉ *<input name="address"></label>
       </div>
-      <label>Phòng ngủ<input name="bedrooms" type="number" min="0" step="1" placeholder="Có thể bỏ trống"></label>
-      <label>WC<input name="bathrooms" type="number" min="0" step="1" placeholder="Có thể bỏ trống"></label>
+      <label>Phòng ngủ<input name="bedrooms" type="number" min="0" step="1" ></label>
+      <label>WC<input name="bathrooms" type="number" min="0" step="1" ></label>
       <label>Hướng<select name="direction"></select></label><label>View<input name="view" placeholder="VD: Bitexco"></label>
-      <label>Trạng thái *<select name="status"><option>Đang giao dịch</option><option>Đã giao dịch</option></select></label>
+      <label>Trạng thái *<select name="status"><option>Đang giao dịch</option><option>Đã giao dịch</option><option>Tạm ngưng</option></select></label>
       <label>Nội thất *<select name="furnishing" required><option value="">Chọn nội thất</option><option>Nội thất cơ bản</option><option>Full nội thất</option><option>Nhà trống</option></select></label>
       <label>Giá *<input name="price" inputmode="decimal" required placeholder="VD: 49,5"></label>
       <label>Đơn vị *<select name="priceUnit"></select></label>

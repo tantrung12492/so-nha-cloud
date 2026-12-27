@@ -12,6 +12,7 @@ require('pg').Pool=class {
     if(sql.startsWith('select payload from sonha.listings')) return {rows:saved?[{payload:saved}]:[]};
     if(sql.startsWith('insert into sonha.settings')) {settings=args[1];return {rowCount:1};}
     if(sql.startsWith('select payload from sonha.settings')) return {rows:settings?[{payload:settings}]:[]};
+    if(sql.startsWith('select name from storage.objects')) return {rows:args[0].map(f=>({name:'11111111-1111-1111-1111-111111111111/'+f}))};
     throw Error('Unexpected query');
   }
 };

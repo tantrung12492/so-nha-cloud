@@ -524,3 +524,53 @@ window.addEventListener('popstate',()=>{
   else if($('#inventory-page').hidden) page('inventory');
   setTimeout(guardBack);
 });
+
+// Ô bắt buộc: dấu * đỏ, thiếu thì nhảy tới và nháy đỏ
+function markRequired(){form.querySelectorAll('label').forEach(l=>{const c=l.querySelector('input,select,textarea');if(!c||c.type==='file')return;
+  let cap=l.querySelector('.cap');if(!cap){if(l.firstChild.nodeType!==3)return;cap=document.createElement('span');cap.className='cap';cap.innerHTML=esc(l.firstChild.textContent.replace('*','').trim())+'<i class="ast"> *</i>';l.replaceChild(cap,l.firstChild);}
+  cap.querySelector('.ast').hidden=!c.required;});}
+new MutationObserver(()=>setTimeout(markRequired)).observe($('#editor'),{attributes:true,attributeFilter:['open']});
+form.addEventListener('change',()=>setTimeout(markRequired));
+let jumping=false;
+form.addEventListener('invalid',e=>{e.preventDefault();if(jumping)return;jumping=true;setTimeout(()=>jumping=false,300);
+  const c=e.target,l=c.closest('label')||c;l.classList.remove('bad');void l.offsetWidth;l.classList.add('bad');c.scrollIntoView({block:'center'});c.focus({preventScroll:true});toast('Còn thiếu mục bắt buộc.');},true);
+form.addEventListener('input',e=>e.target.closest('label')?.classList.remove('bad'));
+
+// Thẻ sản phẩm: 3 ảnh, mã căn, ngày cập nhật
+const day=t=>t?new Date(t).toLocaleDateString('vi-VN'):'';
+function decorate(){document.querySelectorAll('#cards .card').forEach(card=>{const x=items.find(v=>v.id===card.dataset.id);if(!x)return;
+  const im=x.images||[],cover=card.querySelector('.cover');
+  if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span><img alt="" src="'+esc(p)+'">'+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
+  if(x.code)card.querySelector('.card-body').insertAdjacentHTML('afterbegin','<span class="code">'+esc(x.code)+'</span>');
+  card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div>');});}
+const baseRender=render;render=function(){baseRender();decorate();};
+render();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(()=>{});});
+
+// Khách hàng
+let customersList=[],current=null;
+const kForm=$('#k-form');
+async function kApi(method,id,data){const r=await fetch('/api/customers'+(id?'/'+id:''),{method,headers:{'Content-Type':'application/json'},body:data&&JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}
+const digits=s=>String(s||'').replace(/\D/g,'');
+function kDraw(){const q=norm($('#k-q').value),st=$('#k-st').value;
+  const list=customersList.filter(c=>(!st||c.status===st)&&norm([c.name,c.phone,c.phone2,c.need,...(c.notes||[]).map(n=>n.x)].join(' ')).includes(q)).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+  $('#k-sum').textContent=customersList.length+' khách · mới trong 7 ngày: '+customersList.filter(c=>Date.now()-new Date(c.createdAt)<6048e5).length;
+  $('#k-list').innerHTML=list.map(c=>'<button class="k-card" data-k="'+esc(c.id)+'"><b>'+esc(c.name||'(chưa tên)')+'</b> · '+esc(c.status)+'<br>'+esc(c.need||'—')+'<br>TC: '+esc(c.from||'?')+' - '+esc(c.to||'?')+' tỷ · '+(digits(c.phone)?'***'+digits(c.phone).slice(-3):'—')+'<br><small>'+esc(c.source||'')+' · Cập nhật '+day(c.updatedAt)+'</small></button>').join('')||'<p>Chưa có khách.</p>';}
+const kLoad=()=>kApi('GET').then(v=>{customersList=v;kDraw();}).catch(e=>toast(e.message));
+function kOpen(c){current=c;kForm.reset();if(c)for(const n of ['phone','phone2','name','need','from','to','source','status'])kForm.elements[n].value=c[n]||'';
+  $('#k-act').innerHTML=c?['phone','phone2'].filter(n=>digits(c[n])).map(n=>'<a href="tel:'+digits(c[n])+'">📞 Gọi'+(n==='phone2'?' 2':'')+'</a><a href="https://zalo.me/'+digits(c[n])+'" target="_blank" rel="noopener">Zalo'+(n==='phone2'?' 2':'')+'</a>').join(''):'';
+  $('#k-log').innerHTML=(c?.notes||[]).map(n=>'<p><small>'+new Date(n.t).toLocaleString('vi-VN')+'</small><br>'+esc(n.x)+'</p>').join('');
+  $('#k-del').hidden=!c;$('#k-dlg').showModal();}
+let kSaving=false;
+kForm.onsubmit=async e=>{e.preventDefault();if(kSaving)return;kSaving=true;
+  const d=Object.fromEntries(new FormData(kForm)),note=d.note.trim();delete d.note;
+  d.notes=[...(current?.notes||[]),...(note?[{t:Date.now(),x:note}]:[])];d.createdAt=current?.createdAt;
+  try{await kApi(current?'PUT':'POST',current?.id,d);$('#k-dlg').close();await kLoad();}catch(err){toast(err.message);}finally{kSaving=false;}};
+$('#k-del').onclick=async()=>{if(!confirm('Bạn có chắc không? Xoá khách là mất luôn ghi chú.'))return;try{await kApi('DELETE',current.id);$('#k-dlg').close();await kLoad();}catch(err){toast(err.message);}};
+$('#k-add').onclick=()=>kOpen(null);$('#k-close').onclick=()=>$('#k-dlg').close();
+$('#k-list').onclick=e=>{const b=e.target.closest('[data-k]');if(b)kOpen(customersList.find(c=>c.id===b.dataset.k));};
+for(const s of ['Chưa gặp','Đã gặp','Đã đi xem'])$('#k-st').add(new Option(s));
+$('#k-q').oninput=$('#k-st').onchange=kDraw;
+const basePage=page;page=function(name){if(name!=='khach'){$('#khach-page').hidden=true;$('#khach-tab').classList.remove('active');return basePage(name);}
+  basePage('inventory');$('#inventory-page').hidden=true;$('#khach-page').hidden=false;$('#inventory-tab').classList.remove('active');$('#khach-tab').classList.add('active');kLoad();};
+$('#khach-tab').onclick=()=>page('khach');
