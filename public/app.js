@@ -74,8 +74,6 @@ function rangeValue(x,unit) {
   return Number(x.price)*(u==='billion'?1000:1)/(unit==='billion'?1000:1);
 }
 function render() {
-  const stats=[['Tổng sản phẩm',items.length],['Đang bán',items.filter(x=>x.deal==='Bán'&&x.status!=='Đã giao dịch').length],['Đang cho thuê',items.filter(x=>x.deal==='Thuê'&&x.status!=='Đã giao dịch').length]];
-  $('#stats').innerHTML=stats.map(([l,n],i)=>'<div class="stat"><div class="stat-icon">'+['⌂','↗','⚿','✓'][i]+'</div><div><strong>'+n+'</strong><span>'+l+'</span></div></div>').join('');
   for(const [id,key,label] of [['filter-bedrooms','bedrooms','Phòng ngủ'],['filter-bathrooms','bathrooms','WC']]) {
     const el=$('#'+id), previous=el.value;
     const values=[...new Set([1,2,3,4,5,...items.map(x=>x[key]).filter(v=>v!==''&&v!=null).map(Number)])].filter(n=>n>0).sort((a,b)=>a-b);
@@ -92,6 +90,7 @@ function render() {
   $('#count').textContent=filtered.length+' sản phẩm';
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
   $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3><span class="commission-tag">'+esc(commissionLabel(x))+'</span></div>'+(x.type==='Chung cư'&&x.project?'<div class="project-line"><span class="project-tag '+(projectColors[x.project]||'')+'">'+esc(x.project)+'</span></div>':'')+'<div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button data-action="draft">Soạn tin</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
+  decorate();
 }
 function options(select,values,placeholder) {
   select.innerHTML=(placeholder?'<option value="">'+esc(placeholder)+'</option>':'')+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
@@ -224,8 +223,9 @@ async function resize(file) {
   c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return c.toDataURL('image/jpeg',.82);
 }
 $('#images').onchange=async e=>{try{const files=[...e.target.files];if(photos.length+files.length>12)return toast('Tối đa 12 ảnh.');photos.push(...await Promise.all(files.map(resize)));showPhotos();renderEditorGallery();}catch{toast('Không đọc được ảnh.');}finally{e.target.value='';}};
+let saving=false;
 form.onsubmit=async e=>{
-  e.preventDefault(); const data=Object.fromEntries(new FormData(form)); data.images=photos;
+  e.preventDefault(); if(saving)return; const data=Object.fromEntries(new FormData(form)); data.images=photos;
   data.ownerPhones=ownerPhones.map(p=>p.number.trim()).filter(Boolean);data.ownerPhone=data.ownerPhones[0]||'';
   for(const k of ['price','leasePrice','commission','rentCommission','aptArea','bedrooms','bathrooms','area','actualArea','width','length']) if(data[k]!==undefined && data[k]!=='') {
     const n=num(data[k]); if(!Number.isFinite(n)||n<0 || (k==='price' && n===0)){toast('Kiểm tra giá trị số ở '+k+'.');return;} data[k]=n;
@@ -235,7 +235,9 @@ form.onsubmit=async e=>{
     Object.assign(data,parts);
   }
   data.title=title(data);
+  const button=form.querySelector('[type="submit"]');saving=true;button.disabled=true;button.textContent='Đang lưu...';
   try {await api(editing?'PUT':'POST',editing,data);$('#editor').close();await refresh();toast('Đã lưu sản phẩm.');}catch(err){toast(err.message);}
+  finally {saving=false;button.disabled=false;button.textContent='Lưu sản phẩm';}
 };
 function detail(x) {
   selected=x.id; $('#detail-title').textContent=title(x);
@@ -335,8 +337,10 @@ function makeDraft() {
 }
 $('#draft-download').onclick=()=>downloadPhotos(items.find(v=>v.id===draftItemId)?.images||[]).catch(()=>toast('Không tải được ảnh.'));
 function page(name) {
-  for(const p of ['inventory','draft','groups','zalo']) $('#'+p+'-page').hidden=p!==name;
-  $('#inventory-tab').classList.toggle('active',name==='inventory');$('#draft-tab').classList.toggle('active',name==='draft');$('#groups-tab').classList.toggle('active',name==='groups');
+  for(const p of ['inventory','draft','groups','zalo','khach']) $('#'+p+'-page').hidden=p!==name;
+  for(const p of ['inventory','draft','groups','khach']) $('#'+p+'-tab').classList.toggle('active',name===p);
+  document.body.classList.toggle('khach',name==='khach');
+  if(name==='khach') kLoad(); else if($('#k-dlg').open) $('#k-dlg').close();
   window.scrollTo(0,0);
 }
 $('#inventory-tab').onclick=$('#zalo-back').onclick=()=>page('inventory');
@@ -501,19 +505,6 @@ refresh().catch(()=>toast('Không tải được giỏ hàng.'));
 fetch('/api/settings').then(r=>r.json()).then(s=>{settings={contact:s.contact||'',groups:s.groups||[]};selectedGroups=new Set(settings.groups.filter(g=>g.selected).map(g=>g.url));renderGroups();}).catch(()=>toast('Không tải được cài đặt.'));
 
 
-// Chống lưu trùng
-const saveListing=form.onsubmit;
-let saving=false;
-form.onsubmit=async e=>{
-  e.preventDefault();
-  if(saving) return;
-  saving=true;
-  const btn=form.querySelector('[type="submit"]');
-  btn.disabled=true;btn.textContent='Đang lưu...';
-  try { await saveListing(e); }
-  finally { saving=false;btn.disabled=false;btn.textContent='Lưu sản phẩm'; }
-};
-
 // Nút back điện thoại: đóng cửa sổ / quay về giỏ hàng
 const somethingOpen=()=>!!document.querySelector('dialog[open]') || $('#inventory-page').hidden;
 function guardBack(){ if(somethingOpen() && !history.state?.guard) history.pushState({guard:true},''); }
@@ -543,8 +534,6 @@ function decorate(){document.querySelectorAll('#cards .card').forEach(card=>{con
   if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span><img alt="" src="'+esc(p)+'">'+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
   if(x.type==='Chung cư'&&x.code)card.querySelector('h3').innerHTML='<span class="tw">'+esc(x.tower||x.project||'Chung cư')+'</span><span class="cd">'+esc(x.code)+'</span>';
   card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div>');});}
-const baseRender=render;render=function(){baseRender();decorate();};
-render();
 
 // Khách hàng (giao diện theo bản quản lý khách cũ)
 let customersList=[],current=null,kFilter='',kSaving=false;
@@ -611,6 +600,12 @@ $('#k-del').onclick=()=>kRemove(current);$('#k-add').onclick=()=>kOpen(null);$('
 $('#k-tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(b){kFilter=b.dataset.f;kDraw();}};
 $('#k-list').onclick=e=>{const card=e.target.closest('[data-k]');if(!card)return;const c=customersList.find(v=>v.id===card.dataset.k);e.target.closest('[data-x]')?kRemove(c):kOpen(c);};
 $('#k-q').oninput=kDraw;
-const basePage=page;page=function(name){if(name!=='khach'){if(kDlg.open)kDlg.close();$('#khach-page').hidden=true;$('#khach-tab').classList.remove('active');document.body.classList.remove('khach');return basePage(name);}
-  basePage('inventory');$('#inventory-page').hidden=true;$('#khach-page').hidden=false;$('#inventory-tab').classList.remove('active');$('#khach-tab').classList.add('active');document.body.classList.add('khach');kLoad();};
 $('#khach-tab').onclick=()=>page('khach');
+
+// Dọn ảnh không còn căn nào dùng
+$('#clean-photos').onclick=async()=>{
+  const call=async remove=>{const r=await fetch('/api/cleanup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({remove})});const v=await r.json();if(!r.ok)throw Error(v.error);return v.count;};
+  try {const n=await call(false);if(!n)return toast('Không có ảnh thừa.');
+    if(!confirm('Có '+n+' ảnh không thuộc căn nào. Xoá vĩnh viễn?'))return;
+    toast('Đã xoá '+await call(true)+' ảnh.');}catch(err){toast(err.message);}
+};

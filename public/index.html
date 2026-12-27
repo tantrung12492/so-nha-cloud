@@ -12,9 +12,6 @@
   </div></header>
   <main class="container">
     <div id="inventory-page">
-      <section class="hero"><div class="hero-copy"><div class="eyebrow">✦ WORKSPACE</div><h1>Giỏ hàng bất động sản</h1><p>Quản lý thông tin sản phẩm nội bộ.</p><button class="primary" id="add">＋ Thêm sản phẩm</button></div>
-      <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 300 170" fill="none"><circle cx="158" cy="82" r="70" fill="white" opacity=".2"/><g fill="#edf2ff"><path d="M38 145V85l38-17 20 11v66zM91 145V40l42-18 25 14v109zM151 145V64l42-18 25 15v84zM213 145v-42l30-13 22 12v43z"/></g><g fill="#a0b4ef"><path d="m76 68 20 11v66H76zM133 22l25 14v109h-25zM193 46l25 15v84h-25zM243 90l22 12v43h-22z"/></g><g stroke="#819be1" stroke-width="5" stroke-dasharray="5 7"><path d="M101 48v91M113 43v96M125 38v101M162 72v67M174 67v72M186 62v77M47 92v47M59 86v53"/></g><path d="M16 146h270" stroke="white" stroke-width="2"/></svg></div></section>
-      <section class="stats" id="stats"></section>
       <section><div class="section-head"><div><div class="eyebrow muted">DANH SÁCH</div><h2>Sản phẩm</h2></div><span id="count" class="count"></span></div>
         <div class="filters"><div class="search"><span>⌕</span><input id="search" placeholder="Tìm dự án, mã căn, địa chỉ..."></div><select id="type" aria-label="Loại hình"><option value="">Tất cả loại hình</option><option>Nhà phố</option><option>Chung cư</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select><div class="segments" id="deal-filter"><button data-deal="">Tất cả</button><button data-deal="Bán">Bán</button><button data-deal="Thuê">Thuê</button></div><button class="secondary" id="reset-filters">Xoá lọc</button></div>
         <div class="extra-filters filter-toolbar" aria-label="Bộ lọc chi tiết">
@@ -26,7 +23,9 @@
           <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
         </div>
         <div id="cards" class="cards"></div>
+        <button type="button" id="clean-photos" class="link-btn">Dọn ảnh thừa</button>
       </section>
+      <button class="primary" id="add" aria-label="Thêm sản phẩm">＋<span> Thêm sản phẩm</span></button>
     </div>
     <section id="draft-page" hidden class="draft-workspace"><div class="eyebrow muted">FACEBOOK</div><h1>Soạn tin</h1>
       <div class="draft-columns"><div class="draft-panel">

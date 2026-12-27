@@ -62,16 +62,6 @@
   };
     function loadApp() {
     document.querySelector('#login-panel')?.remove();
-    // Nút Thêm sản phẩm luôn nổi ở góc dưới phải
-    const add=document.querySelector('#add');
-    add.style.cssText='position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom, 0px));z-index:8;box-shadow:0 6px 18px #0004';
-      if(matchMedia('(max-width:700px)').matches) {
-      add.textContent='＋';add.setAttribute('aria-label','Thêm sản phẩm');
-      add.style.cssText+=';width:52px;height:52px;border-radius:50%;padding:0;font-size:28px;line-height:1';
-    }
-    const home=document.querySelector('#inventory-page');
-    home.style.paddingBottom='90px';home.append(add);
-    document.querySelector('#toast').style.bottom='84px';
     const script=document.createElement('script');script.src='/app.js';document.body.append(script);
     if(cloud) {
       let name='';
