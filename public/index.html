@@ -60,15 +60,19 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><a class="secondary" href="https://chat.zalo.me/" target="_blank" rel="noopener">Mở Zalo</a><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
-  <section id="khach-page" hidden><div class="k-row"><button class="primary" id="k-add">＋ Thêm khách</button><input id="k-q" placeholder="Tên, SĐT, nhu cầu, ghi chú"><select id="k-st"><option value="">Tất cả</option></select></div><p id="k-sum"></p><div id="k-list"></div></section>
+  <section id="khach-page" hidden><div class="k-left">
+      <div class="k-head"><h2>Quản lý khách hàng</h2><button class="k-gold" id="k-add">+ Thêm khách</button></div>
+      <div id="k-sum"></div><input id="k-q" placeholder="Gõ tên, SĐT, nhu cầu, ghi chú…"><div id="k-tabs"></div><div id="k-list"></div>
+      <label class="k-import">Nhập khách từ file CSV<input type="file" id="k-file" accept=".csv" hidden></label></div>
+    <dialog id="k-dlg"><form id="k-form"><h3 id="k-title"></h3><div id="k-act"></div>
+      <div class="k-row"><label>SĐT 1<input name="phone" inputmode="tel"></label><label>SĐT 2<input name="phone2" inputmode="tel"></label></div>
+      <label>Tên<input name="name"></label><label>Nhu cầu<input name="need"></label>
+      <div class="k-row"><label>Từ (tỷ)<input name="from" inputmode="decimal"></label><label>Đến (tỷ)<input name="to" inputmode="decimal"></label></div>
+      <label>Nguồn khách *<input name="source" list="k-src" required></label><datalist id="k-src"><option>Dán bảng</option><option>Đăng tin</option><option>Video</option></datalist>
+      <div class="k-radio"><label><input type="radio" name="status" value="Chưa gặp" checked><span>Chưa gặp</span></label><label><input type="radio" name="status" value="Đã gặp"><span>Đã gặp</span></label><label><input type="radio" name="status" value="Đã đi xem"><span>Đã đi xem</span></label></div>
+      <div id="k-log"></div><label>Ghi chú mới<textarea name="note" rows="3"></textarea></label>
+      <div class="k-row"><button type="button" class="danger" id="k-del">Xoá</button><button type="button" class="secondary" id="k-close">Đóng</button><button class="k-gold">Lưu</button></div></form></dialog></section>
   </main>
-  <dialog id="k-dlg"><form id="k-form"><div id="k-act" class="k-row"></div>
-    <label>SĐT 1<input name="phone" inputmode="tel"></label><label>SĐT 2<input name="phone2" inputmode="tel"></label><label>Tên<input name="name"></label><label>Nhu cầu<input name="need"></label>
-    <div class="k-row"><label>Từ (tỷ)<input name="from" inputmode="decimal"></label><label>Đến (tỷ)<input name="to" inputmode="decimal"></label></div>
-    <label>Nguồn khách *<input name="source" list="k-src" required></label><datalist id="k-src"><option>Dán bảng</option><option>Đăng tin</option><option>Video</option></datalist>
-    <label>Trạng thái<select name="status"><option>Chưa gặp</option><option>Đã gặp</option><option>Đã đi xem</option></select></label>
-    <div id="k-log"></div><label>Ghi chú mới<textarea name="note" rows="3"></textarea></label>
-    <div class="k-row"><button type="button" class="danger" id="k-del">Xoá</button><button type="button" class="secondary" id="k-close">Đóng</button><button class="primary">Lưu</button></div></form></dialog>
   <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-share">Soạn tin</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
     <div class="editor-sticky"><div class="dialog-head"><h2 id="editor-title">Thêm sản phẩm</h2><button type="button" class="icon-btn close-btn" id="close-editor" aria-label="Đóng">✕</button></div></div>

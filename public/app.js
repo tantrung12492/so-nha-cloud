@@ -541,36 +541,57 @@ const day=t=>t?new Date(t).toLocaleDateString('vi-VN'):'';
 function decorate(){document.querySelectorAll('#cards .card').forEach(card=>{const x=items.find(v=>v.id===card.dataset.id);if(!x)return;
   const im=x.images||[],cover=card.querySelector('.cover');
   if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span><img alt="" src="'+esc(p)+'">'+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
-  if(x.code)card.querySelector('.card-body').insertAdjacentHTML('afterbegin','<span class="code">'+esc(x.code)+'</span>');
+  if(x.type==='Chung cư'&&x.code)card.querySelector('h3').innerHTML='<span class="tw">'+esc(x.tower||x.project||'Chung cư')+'</span><span class="cd">'+esc(x.code)+'</span>';
   card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div>');});}
 const baseRender=render;render=function(){baseRender();decorate();};
 render();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(()=>{});});
 
-// Khách hàng
-let customersList=[],current=null;
-const kForm=$('#k-form');
+// Khách hàng (giao diện theo bản quản lý khách cũ)
+let customersList=[],current=null,kFilter='',kSaving=false;
+const kForm=$('#k-form'),kDlg=$('#k-dlg'),wide=matchMedia('(min-width:900px)');
+const ST=['Chưa gặp','Đã gặp','Đã đi xem'],SRC=['Dán bảng','Đăng tin','Video'];
 async function kApi(method,id,data){const r=await fetch('/api/customers'+(id?'/'+id:''),{method,headers:{'Content-Type':'application/json'},body:data&&JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}
 const digits=s=>String(s||'').replace(/\D/g,'');
-function kDraw(){const q=norm($('#k-q').value),st=$('#k-st').value;
-  const list=customersList.filter(c=>(!st||c.status===st)&&norm([c.name,c.phone,c.phone2,c.need,...(c.notes||[]).map(n=>n.x)].join(' ')).includes(q)).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-  $('#k-sum').textContent=customersList.length+' khách · mới trong 7 ngày: '+customersList.filter(c=>Date.now()-new Date(c.createdAt)<6048e5).length;
-  $('#k-list').innerHTML=list.map(c=>'<button class="k-card" data-k="'+esc(c.id)+'"><b>'+esc(c.name||'(chưa tên)')+'</b> · '+esc(c.status)+'<br>'+esc(c.need||'—')+'<br>TC: '+esc(c.from||'?')+' - '+esc(c.to||'?')+' tỷ · '+(digits(c.phone)?'***'+digits(c.phone).slice(-3):'—')+'<br><small>'+esc(c.source||'')+' · Cập nhật '+day(c.updatedAt)+'</small></button>').join('')||'<p>Chưa có khách.</p>';}
+const pad=n=>String(n).padStart(2,'0');
+const when=t=>{const d=new Date(t),h=d.getHours();return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' - '+(h%12||12)+':'+pad(d.getMinutes())+(h<12?'am':'pm');};
+const money=c=>!c.to?'Chưa rõ tiền':!c.from?'tối đa '+c.to+' Tỷ':c.from===c.to?c.to+' Tỷ':c.from+' - '+c.to+' Tỷ';
+const mask=p=>'*******'+digits(p).slice(-3);
+function kStats(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);const a=+d,b=a-6048e5;
+  const t=customersList.map(c=>+new Date(c.createdAt)),n=t.filter(v=>v>=a).length,m=t.filter(v=>v>=b&&v<a).length;
+  $('#k-sum').innerHTML='<small>Khách mới theo tuần (từ thứ Hai, tuần này từ '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+')</small><div class="k-cols"><span>Tuần này<b>'+n+'</b></span><span>Tuần trước<b>'+m+'</b></span><span>Tất cả<b>'+customersList.length+'</b></span></div><strong style="color:'+(n<m?'#b91c1c':'#15803d')+'">'+(n===m?'Bằng tuần trước':(n>m?'▲ Tăng ':'▼ Giảm ')+Math.abs(n-m)+' khách')+'</strong>';}
+function kDraw(){kStats();const q=norm($('#k-q').value),qd=digits(q);
+  $('#k-tabs').innerHTML=['',...ST].map(s=>'<button type="button" data-f="'+s+'" class="'+(kFilter===s?'on':'')+'">'+(s||'Tất cả')+'</button>').join('');
+  const list=customersList.filter(c=>(!kFilter||c.status===kFilter)&&(norm([c.name,c.need,c.source,...(c.notes||[]).map(n=>n.x)].join(' ')).includes(q)||(qd&&digits(c.phone+' '+c.phone2).includes(qd)))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+  $('#k-list').innerHTML=list.map(c=>'<div class="k-card" data-k="'+esc(c.id)+'"><button class="k-x" data-x aria-label="Xoá khách">✕</button><div><b>'+esc(c.name||'(chưa tên)')+'</b>'+(c.source?'<em class="k-tag t'+SRC.indexOf(c.source)+'">'+esc(c.source)+'</em>':'')+'</div><span class="k-badge s'+ST.indexOf(c.status)+'">'+esc(c.status)+'</span><div>'+esc(c.need||'—')+'</div><div class="k-line"><strong>TC: '+esc(money(c))+'</strong><span>'+[c.phone,c.phone2].filter(digits).map(mask).join(' · ')+'</span></div><small>Cập nhật: '+when(c.updatedAt)+'</small></div>').join('')||'<p>Chưa có khách.</p>';}
 const kLoad=()=>kApi('GET').then(v=>{customersList=v;kDraw();}).catch(e=>toast(e.message));
-function kOpen(c){current=c;kForm.reset();if(c)for(const n of ['phone','phone2','name','need','from','to','source','status'])kForm.elements[n].value=c[n]||'';
-  $('#k-act').innerHTML=c?['phone','phone2'].filter(n=>digits(c[n])).map(n=>'<a href="tel:'+digits(c[n])+'">📞 Gọi'+(n==='phone2'?' 2':'')+'</a><a href="https://zalo.me/'+digits(c[n])+'" target="_blank" rel="noopener">Zalo'+(n==='phone2'?' 2':'')+'</a>').join(''):'';
-  $('#k-log').innerHTML=(c?.notes||[]).map(n=>'<p><small>'+new Date(n.t).toLocaleString('vi-VN')+'</small><br>'+esc(n.x)+'</p>').join('');
-  $('#k-del').hidden=!c;$('#k-dlg').showModal();}
-let kSaving=false;
+function kOpen(c){current=c;kForm.reset();if(c)for(const n of ['phone','phone2','name','need','from','to','source','status'])kForm.elements[n].value=c[n]||(n==='status'?ST[0]:'');
+  $('#k-title').textContent=c?(c.name||'(chưa tên)'):'Thêm khách';
+  $('#k-act').innerHTML=c?[c.phone,c.phone2].filter(digits).map(p=>'<a href="tel:'+digits(p)+'">📞 Gọi '+esc(p)+'</a><a class="zl" href="https://zalo.me/'+digits(p)+'" target="_blank" rel="noopener">Zalo</a>').join(''):'';
+  $('#k-log').innerHTML=(c?.notes||[]).map(n=>'<p><small>'+when(n.t)+'</small><br>'+esc(n.x)+'</p>').join('');
+  $('#k-del').hidden=!c;if(kDlg.open)kDlg.close();wide.matches?kDlg.show():kDlg.showModal();}
+async function kRemove(c){if(!confirm('Bạn có chắc không? Xoá khách '+(c.name||'')+' là mất luôn ghi chú.'))return;
+  try{await kApi('DELETE',c.id);kDlg.close();await kLoad();}catch(err){toast(err.message);}}
 kForm.onsubmit=async e=>{e.preventDefault();if(kSaving)return;kSaving=true;
   const d=Object.fromEntries(new FormData(kForm)),note=d.note.trim();delete d.note;
   d.notes=[...(current?.notes||[]),...(note?[{t:Date.now(),x:note}]:[])];d.createdAt=current?.createdAt;
-  try{await kApi(current?'PUT':'POST',current?.id,d);$('#k-dlg').close();await kLoad();}catch(err){toast(err.message);}finally{kSaving=false;}};
-$('#k-del').onclick=async()=>{if(!confirm('Bạn có chắc không? Xoá khách là mất luôn ghi chú.'))return;try{await kApi('DELETE',current.id);$('#k-dlg').close();await kLoad();}catch(err){toast(err.message);}};
-$('#k-add').onclick=()=>kOpen(null);$('#k-close').onclick=()=>$('#k-dlg').close();
-$('#k-list').onclick=e=>{const b=e.target.closest('[data-k]');if(b)kOpen(customersList.find(c=>c.id===b.dataset.k));};
-for(const s of ['Chưa gặp','Đã gặp','Đã đi xem'])$('#k-st').add(new Option(s));
-$('#k-q').oninput=$('#k-st').onchange=kDraw;
-const basePage=page;page=function(name){if(name!=='khach'){$('#khach-page').hidden=true;$('#khach-tab').classList.remove('active');return basePage(name);}
+  try{await kApi(current?'PUT':'POST',current?.id,d);kDlg.close();await kLoad();}catch(err){toast(err.message);}finally{kSaving=false;}};
+function csvRows(s){const rows=[[]];let v='',q=false;s=s.replace(/^\ufeff/,'');
+  for(let i=0;i<s.length;i++){const ch=s[i];if(q){if(ch!=='"')v+=ch;else if(s[i+1]==='"'){v+='"';i++;}else q=false;}
+    else if(ch==='"')q=true;else if(ch===','){rows.at(-1).push(v);v='';}else if(ch==='\n'){rows.at(-1).push(v.replace(/\r$/,''));v='';rows.push([]);}else v+=ch;}
+  rows.at(-1).push(v);return rows;}
+$('#k-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;let added=0;
+  try{const rows=csvRows(await file.text());if(rows[0][1]!=='SĐT 1')throw Error('Sai file. Chọn file xuất từ app khách cũ.');
+    await kLoad();
+    for(const r of rows.slice(1)){const [name,phone,phone2,need,from,to,source,status,note]=r.map(v=>String(v||'').replace(/^'/,''));
+      if(!name&&!phone)continue;if(customersList.some(c=>c.name===name&&digits(c.phone)===digits(phone)))continue;
+      const m=/\((\d\d)\/(\d\d)\/(\d{4})/.exec(note),made=m?new Date(+m[3],m[2]-1,+m[1]):new Date(2000,0,1);
+      await kApi('POST',null,{name,phone,phone2,need,from,to,source,status,notes:note?[{t:+made,x:note}]:[],createdAt:made.toISOString()});added++;}
+    toast('Đã nhập '+added+' khách.');}catch(err){toast(err.message+' (đã nhập '+added+')');}
+  e.target.value='';await kLoad();};
+$('#k-del').onclick=()=>kRemove(current);$('#k-add').onclick=()=>kOpen(null);$('#k-close').onclick=()=>kDlg.close();
+$('#k-tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(b){kFilter=b.dataset.f;kDraw();}};
+$('#k-list').onclick=e=>{const card=e.target.closest('[data-k]');if(!card)return;const c=customersList.find(v=>v.id===card.dataset.k);e.target.closest('[data-x]')?kRemove(c):kOpen(c);};
+$('#k-q').oninput=kDraw;
+const basePage=page;page=function(name){if(name!=='khach'){if(kDlg.open)kDlg.close();$('#khach-page').hidden=true;$('#khach-tab').classList.remove('active');return basePage(name);}
   basePage('inventory');$('#inventory-page').hidden=true;$('#khach-page').hidden=false;$('#inventory-tab').classList.remove('active');$('#khach-tab').classList.add('active');kLoad();};
 $('#khach-tab').onclick=()=>page('khach');

@@ -128,9 +128,23 @@ input,select,textarea,.search,.secondary,.icon-btn{background:#fff;color:#23435a
 .code{display:inline-block;border:2px solid #111;color:#111;background:#fff;border-radius:6px;padding:1px 10px;font-weight:800;margin-bottom:6px}
 .upd{text-align:right;font-size:12px;color:#667;margin-top:8px}
 .ast{color:#d11}.bad :is(input,select,textarea){border:2px solid #d11;animation:flash .5s 4}@keyframes flash{50%{box-shadow:0 0 0 5px #d116}}
-.k-row{display:flex;gap:8px;margin:8px 0}.k-row>*{flex:1;min-width:0}
-#khach-page input,#khach-page select,#k-form :is(input,select,textarea){box-sizing:border-box;width:100%;padding:10px;border:1px solid #cfdfea;border-radius:10px;font-size:16px}
-#k-form label{display:block;margin:8px 0}#k-dlg{width:min(460px,94vw)}
-.k-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #dbe6ee;border-radius:12px;padding:12px;margin:8px 0;color:#17364f;font:inherit;cursor:pointer}
-#k-act a{text-align:center;border:1px solid #111;border-radius:10px;padding:10px;color:#111;text-decoration:none;font-weight:600}
-.card-body>.code{justify-self:start;align-self:flex-start;width:fit-content}@media(max-width:700px){.filters #type{flex:1 1 130px}.filters .search{flex-basis:100%;max-width:none}}
+.card{display:flex;flex-direction:column}.card .cover{flex:0 0 auto}.card-body{flex:1;display:flex;flex-direction:column}.upd{margin-top:auto;padding-top:8px}
+.card h3 .tw{display:inline-block;border:2px solid #111;border-radius:6px;padding:0 9px}.card h3 .cd{margin-left:1.2em}
+#khach-page:not([hidden]){display:grid;gap:24px;align-items:start;color:#1c1917}@media(min-width:900px){#khach-page:not([hidden]){grid-template-columns:1fr 1fr}}
+.k-head,.k-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.k-gold{background:#a16207;color:#fff;border:0;border-radius:10px;padding:12px 18px;font:600 15px inherit;font-family:inherit;cursor:pointer}
+#k-sum{border:2px solid #a16207;border-radius:12px;padding:14px;background:#fff;margin:10px 0}.k-cols{display:flex;margin:6px 0}.k-cols span{flex:1}.k-cols b{display:block;font-size:22px}
+#khach-page input,#khach-page textarea{box-sizing:border-box;width:100%;padding:11px;border:1px solid #d6d3d1;border-radius:8px;font:16px inherit;font-family:inherit}
+#k-tabs{display:flex;gap:8px;margin:10px 0}#k-tabs button{flex:1;min-height:44px;border:1px solid #a16207;border-radius:8px;background:#fff;color:#a16207}#k-tabs button.on{background:#a16207;color:#fff}
+.k-card{position:relative;background:#fff;border:1px solid #d6d3d1;border-radius:12px;padding:14px;margin:10px 0;cursor:pointer;display:grid;gap:5px}
+.k-x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:16px;cursor:pointer}
+.k-tag{font:600 12px inherit;font-family:inherit;border-radius:99px;padding:2px 9px;margin-left:8px;border:1.5px solid #5dcaa5;background:#e1f5ee}.k-tag.t0{border-color:#ef9f27;background:#faeeda}.k-tag.t1{border-color:#85b7eb;background:#e6f1fb}.k-tag.t2{border-color:#ed93b1;background:#fbeaf0}
+.k-badge{justify-self:end;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:#bae6fd}.k-badge.s1{background:#fde047}.k-badge.s2{background:#86efac}
+.k-line strong{color:#a16207}.k-card small{justify-self:start;background:#f5f5f4;border:1px solid #d6d3d1;border-radius:6px;padding:1px 8px}
+.k-import{display:inline-block;text-decoration:underline;cursor:pointer;padding:10px 0;font-size:13px}
+#k-dlg{width:min(460px,94vw);border:2px solid #a16207;border-radius:12px}#k-dlg:not([open]){display:none}
+@media(min-width:900px){#k-dlg[open]{position:sticky;top:10px;width:auto;margin:0;box-sizing:border-box}}
+.k-row{display:flex;gap:8px;margin:8px 0}.k-row>*{flex:1;min-width:0}#k-form label{display:block;margin:8px 0;font-weight:600;font-size:13px}
+#k-act{display:grid;grid-template-columns:3fr 1fr;gap:8px}#k-act a{text-align:center;border:1px solid #a16207;border-radius:8px;padding:9px;color:#a16207;text-decoration:none;font-weight:600}
+.k-radio{display:flex;gap:8px}#k-form .k-radio label{flex:1}.k-radio input{position:absolute;opacity:0;width:1px!important}.k-radio span{display:block;text-align:center;border:1px solid #a16207;border-radius:8px;padding:10px 4px;color:#a16207}.k-radio input:checked+span{background:#a16207;color:#fff}
+.ast{color:#d11}
