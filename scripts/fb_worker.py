@@ -163,7 +163,10 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="sonha-fb-") as _tmp, sync_playwright() as pw:
         user_dir = profile_dir or os.path.join(_tmp, "profile")
-        context = pw.chromium.launch_persistent_context(user_dir, headless=False)
+        try:
+            context = pw.chromium.launch_persistent_context(user_dir, headless=False, channel="chrome")
+        except Exception:
+            context = pw.chromium.launch_persistent_context(user_dir, headless=False)
         page = context.pages[0] if context.pages else context.new_page()
         try:
             for idx, item in enumerate(pending, start=1):
