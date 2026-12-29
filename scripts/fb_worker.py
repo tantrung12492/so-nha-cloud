@@ -86,32 +86,79 @@ def login(base_url: str, email: str, password: str) -> str:
     return token
 
 
-def post_to_group(page, group_url: str, text: str, dry_run: bool) -> None:
+def build_image_url_map(base_url: str, token: str) -> dict:
+    """Fetch signed image URLs from /api/listings into memory (no disk cache)."""
+    url_map = {}
+    try:
+        rows = api_call(base_url, "/api/listings", token=token)
+        for row in rows:
+            refs = row.get("imageRefs") or []
+            urls = row.get("images") or []
+            for ref, u in zip(refs, urls):
+                if ref and u:
+                    url_map[ref] = u
+    except Exception as exc:  # noqa: BLE001
+        print(f"  (Không lấy được danh sách link ảnh: {exc})", file=sys.stderr)
+    return url_map
+
+
+def download_temp_images(image_refs: list, url_map: dict, tmp_dir: str) -> list:
+    """Download images to a temporary directory wiped right after posting."""
+    files = []
+    for idx, ref in enumerate(image_refs, start=1):
+        img_url = url_map.get(ref)
+        if not img_url:
+            continue
+        dest = os.path.join(tmp_dir, f"anh-{idx:02d}.jpg")
+        try:
+            with urllib.request.urlopen(img_url, timeout=30) as resp, open(dest, "wb") as fp:
+                fp.write(resp.read())
+            files.append(dest)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  (Bỏ qua ảnh {idx} do lỗi tải: {exc})", file=sys.stderr)
+    return files
+
+
+def post_to_group(page, group_url: str, text: str, image_files: list, dry_run: bool) -> None:
+    print(f"  -> Đang mở nhóm: {group_url}")
     page.goto(group_url, wait_until="domcontentloaded", timeout=60000)
-    page.wait_for_timeout(random.randint(3500, 6000))
+    page.wait_for_timeout(random.randint(3000, 5000))
     if dry_run:
-        print(f"  [DRY-RUN] Đã mở nhóm: {group_url}")
-        print(f"  [DRY-RUN] Nội dung ({len(text)} ký tự):\n{text}\n")
+        print(f"  [DRY-RUN] Nội dung ({len(text)} ký tự), ảnh đính kèm: {len(image_files)}")
         return
 
-    composer = page.get_by_role("button", name="Bạn viết gì đi...")
-    if composer.count() == 0:
-        composer = page.get_by_text("Write something...", exact=False)
-    composer.first.click(timeout=15000)
-    page.wait_for_timeout(random.randint(1500, 2800))
+    print("  -> Đang mở ô soạn bài...")
+    composer = page.locator('[role="button"]:has-text("Bạn viết gì đi"), [role="button"]:has-text("Write something")')
+    composer.first.click(timeout=20000)
+    page.wait_for_timeout(random.randint(1500, 2500))
 
-    textbox = page.get_by_role("dialog").get_by_role("textbox").first
-    textbox.click()
-    # Type in small natural chunks instead of instant paste
+    dialog = page.get_by_role("dialog").last
+    textbox = dialog.get_by_role("textbox").first
+    textbox.click(timeout=10000)
+    print("  -> Đang gõ nội dung...")
     for chunk in text.split("\n"):
         page.keyboard.insert_text(chunk)
         page.keyboard.press("Enter")
-        page.wait_for_timeout(random.randint(250, 700))
+        page.wait_for_timeout(random.randint(200, 550))
 
-    page.wait_for_timeout(random.randint(1500, 3000))
-    post_btn = page.get_by_role("dialog").get_by_role("button", name="Đăng")
-    if post_btn.count() == 0:
-        post_btn = page.get_by_role("dialog").get_by_role("button", name="Post")
+    if image_files:
+        print(f"  -> Đang đính kèm {len(image_files)} ảnh...")
+        file_input = dialog.locator('input[type="file"][accept*="image"]')
+        if file_input.count() == 0:
+            # Click Photo/Video button inside dialog to mount file input
+            pic_btn = dialog.locator('[aria-label*="Ảnh/video"], [aria-label*="Photo/video"]')
+            if pic_btn.count() > 0:
+                pic_btn.first.click(timeout=10000)
+                page.wait_for_timeout(1200)
+            file_input = dialog.locator('input[type="file"][accept*="image"]')
+        if file_input.count() > 0:
+            file_input.first.set_input_files(image_files)
+            page.wait_for_timeout(random.randint(3500, 6000))
+        else:
+            print("  (Không tìm thấy ô chọn ảnh trong hộp thoại FB, sẽ đăng chỉ chữ)", file=sys.stderr)
+
+    print("  -> Đang bấm Đăng...")
+    post_btn = dialog.locator('[role="button"][aria-label="Đăng"], [role="button"][aria-label="Post"], button:has-text("Đăng"), button:has-text("Post")')
     post_btn.first.click(timeout=15000)
     page.wait_for_timeout(random.randint(4000, 7000))
 
@@ -139,6 +186,7 @@ def main() -> int:
         print("Không có bài nào trong hàng đợi.")
         return 0
 
+    url_map = build_image_url_map(base_url, token)
     print(f"Tìm thấy {len(pending)} bài chờ đăng (delay random {min_delay}-{max_delay}s).")
 
     use_random = os.environ.get("FB_RANDOMIZE", "0") == "1"
@@ -147,7 +195,8 @@ def main() -> int:
             p = item.get("payload", {})
             raw_text = p.get("text", "")
             varied = randomize_text(raw_text) if use_random else raw_text
-            print(f"[{idx}/{len(pending)}] {p.get('groupName') or p.get('groupUrl')}")
+            img_count = len([r for r in (p.get("imageRefs") or []) if r in url_map])
+            print(f"[{idx}/{len(pending)}] {p.get('groupName') or p.get('groupUrl')} ({img_count} ảnh)")
             print(varied)
             print("-" * 40)
             if idx < len(pending):
@@ -175,11 +224,16 @@ def main() -> int:
                 group_url = p.get("groupUrl", "")
                 raw_text = p.get("text", "")
                 varied = randomize_text(raw_text) if use_random else raw_text
-                print(f"[{idx}/{len(pending)}] Đang đăng: {p.get('groupName') or group_url}")
+                print(f"[{idx}/{len(pending)}] Đang xử lý: {p.get('groupName') or group_url}")
                 try:
-                    post_to_group(page, group_url, varied, dry_run=False)
+                    # Tải ảnh vào thư mục tạm, thoát khối `with` là tự xoá sạch khỏi máy
+                    with tempfile.TemporaryDirectory(prefix="sonha-fb-img-") as img_dir:
+                        image_files = download_temp_images(p.get("imageRefs") or [], url_map, img_dir)
+                        if image_files:
+                            print(f"  -> Đã tải {len(image_files)} ảnh tạm (sẽ tự xoá sau khi đăng).")
+                        post_to_group(page, group_url, varied, image_files, dry_run=False)
                     api_call(base_url, f"/api/fb-queue/{item_id}", "PUT", {"status": "done"}, token)
-                    print("  -> Thành công.")
+                    print("  -> Thành công (đã xoá ảnh tạm).")
                 except Exception as exc:  # noqa: BLE001
                     api_call(
                         base_url,

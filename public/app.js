@@ -116,7 +116,7 @@ function render() {
   });
   $('#count').textContent=filtered.length+' sản phẩm';
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
-  $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+(x.type==='Chung cư'&&x.code?'<span class="cd">'+esc(x.code)+'</span>':'')+'</div>'+(x.type==='Chung cư'&&x.project?'<div class="project-line"><span class="project-tag '+(projectColors[x.project]||'')+'">'+esc(x.project)+'</span></div>':'')+'<div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
+  $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+(x.type==='Chung cư'&&x.code?'<span class="cd">'+esc(x.code)+'</span>':'')+'</div>'+(x.type==='Chung cư'&&x.project?'<div class="project-line"><span class="project-tag '+(projectColors[x.project]||'')+'">'+esc(x.project)+'</span></div>':'')+'<div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
   filterBadge();
 }
@@ -468,6 +468,7 @@ $('#cards').onclick=e=>{
   const x=items.find(v=>v.id===card.dataset.id);if(!x)return;
   const action=e.target.closest('[data-action]')?.dataset.action;
   if(action==='zalo')return showZalo(x);
+  if(action==='fb')return openFbFor(x);
   if(action==='delete'){deleting=x.id;return $('#delete-dialog').showModal();}
   openEditor(x);
 };
@@ -762,15 +763,24 @@ $('#d-clear').onclick=async()=>{
 $('#data-tab').onclick=()=>page('data');
 
 // Đăng FB: danh sách nhóm (lưu trong settings.groups) + hàng đợi (/api/fb-queue)
-let fbQueueList=[];
+let fbQueueList=[], fbSelectedListing=null;
+function openFbFor(x) {
+  fbSelectedListing=x;
+  $('#fb-text').value=zaloText(x,settings.contact);
+  fbDrawSelected();
+  page('fb');
+}
+function fbDrawSelected() {
+  const el=$('#fb-selected-info');
+  if(!fbSelectedListing) { el.hidden=true; el.innerHTML=''; return; }
+  const imgCount=(fbSelectedListing.imageRefs||fbSelectedListing.images||[]).length;
+  el.hidden=false;
+  el.innerHTML='<span>Đang chọn: '+esc(title(fbSelectedListing))+(imgCount?' · '+imgCount+' ảnh':'')+'</span><button type="button" id="fb-clear-pick">✕ Bỏ chọn</button>';
+  $('#fb-clear-pick').onclick=()=>{fbSelectedListing=null;fbDrawSelected();};
+}
 function fbDrawGroups() {
   const groups=settings.groups||[];
-  $('#fb-groups').innerHTML=groups.length?groups.map((g,i)=>'<div class="fb-group-row"><label><input type="checkbox" class="fb-pick" data-i="'+i+'" checked><span><b>'+esc(g.name||'Nhóm '+(i+1))+'</b><small>'+esc(g.url)+'</small></span></label><button type="button" data-del-g="'+i+'" aria-label="Xoá nhóm">✕</button></div>').join(''):'<p class="muted-text">Chưa có nhóm nào. Dán link nhóm FB ở trên để thêm.</p>';
-}
-function fbDrawListings() {
-  const sel=$('#fb-listing'), cur=sel.value;
-  sel.innerHTML='<option value="">-- Chọn sản phẩm --</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(title(x)+' · '+priceLabel(x))+'</option>').join('');
-  if(cur) sel.value=cur;
+  $('#fb-groups').innerHTML=groups.length?groups.map((g,i)=>'<div class="fb-group-row" title="'+esc(g.url)+'"><label><input type="checkbox" class="fb-pick" data-i="'+i+'" checked><span>'+esc(g.name||'Nhóm '+(i+1))+'</span></label><button type="button" data-del-g="'+i+'" aria-label="Xoá nhóm">✕</button></div>').join(''):'<p class="muted-text">Chưa có nhóm nào. Dán link nhóm FB ở trên để thêm.</p>';
 }
 const FB_OPENERS=['','Gửi anh/chị tham khảo căn này ạ:\n','Cập nhật giỏ hàng mới bên em:\n','Có căn đang sẵn giao dịch, chia sẻ cả nhà:\n','Anh/chị quan tâm xem nhanh thông tin nhé:\n'];
 const FB_CLOSERS=['','\nAnh/chị cần xem nhà thực tế nhắn em nhé.','\nInbox hoặc gọi em để nhận thêm hình chi tiết ạ.','\nHỗ trợ xem nhà linh hoạt, cảm ơn cả nhà đã xem tin.','\nChi tiết pháp lý & giá tốt anh/chị liên hệ trực tiếp em nha.'];
@@ -799,17 +809,13 @@ function fbDrawQueue() {
   $('#fb-queue').innerHTML=fbQueueList.length?fbQueueList.map(q=>'<div class="fb-q-row"><div style="flex:1;min-width:0"><span class="fb-status '+esc(q.status)+'">'+(statusLabel[q.status]||q.status)+'</span><b>'+esc(q.payload?.groupName||q.payload?.groupUrl||'Nhóm')+'</b>'+(q.payload?.lastError?'<small style="color:#b32935">'+esc(q.payload.lastError)+'</small>':'')+'<pre class="fb-q-text">'+esc(q.payload?.text||'')+'</pre></div><button type="button" class="icon-btn" data-del-q="'+esc(q.id)+'" aria-label="Xoá khỏi hàng đợi">✕</button></div>').join(''):'<p class="muted-text">Hàng đợi đang trống.</p>';
 }
 async function fbLoad() {
-  fbDrawGroups(); fbDrawListings();
+  fbDrawGroups(); fbDrawSelected();
   try {
     const r=await fetch('/api/fb-queue');
     const v=await r.json(); if(!r.ok) throw Error(v.error);
     fbQueueList=Array.isArray(v)?v:[]; fbDrawQueue();
   } catch(err){toast(err.message);}
 }
-$('#fb-listing').onchange=()=>{
-  const x=items.find(v=>v.id===$('#fb-listing').value);
-  if(x) $('#fb-text').value=zaloText(x,settings.contact);
-};
 $('#fb-group-form').onsubmit=async e=>{
   e.preventDefault();
   const name=$('#fb-group-name').value.trim(), url=$('#fb-group-url').value.trim();
@@ -837,7 +843,7 @@ $('#fb-enqueue').onclick=async()=>{
   const chosen=[...document.querySelectorAll('.fb-pick:checked')].map(b=>settings.groups[Number(b.dataset.i)]).filter(Boolean);
   if(!text) return toast('Chưa có nội dung bài đăng.');
   if(!chosen.length) return toast('Chọn ít nhất 1 nhóm Facebook.');
-  const x=items.find(v=>v.id===$('#fb-listing').value);
+  const x=fbSelectedListing;
   const base=Math.floor(Math.random()*999);
   const payload=chosen.map((g,idx)=>({listingId:x?.id||'',groupName:g.name,groupUrl:g.url,text:fbVaryText(text,base+idx*5),imageRefs:x?.imageRefs||[]}));
   try {

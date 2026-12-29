@@ -441,13 +441,16 @@ dialog[open]::backdrop{animation:backdrop-in .2s ease}
 .fb-grid .draft-panel{max-width:none}
 .fb-grid h2,.fb-queue-panel h2{margin:0;font-size:20px}
 .fb-group-form{display:grid;gap:8px;margin:12px 0}
-.fb-groups{display:grid;gap:8px;max-height:360px;overflow:auto}
-.fb-group-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #d9e6f0;border-radius:10px;background:#f8fbfe}
-.fb-group-row label{display:flex;align-items:center;gap:8px;flex:1;margin:0;font-size:13px;min-width:0;cursor:pointer}
-.fb-group-row label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fb-group-row input{width:17px;height:17px;accent-color:#0877b8;flex-shrink:0}
-.fb-group-row small{display:block;color:#65748b;font-weight:400;overflow:hidden;text-overflow:ellipsis}
-.fb-group-row button{background:none;color:#b32935;font-size:14px;padding:4px 6px}
+.card-actions .fb-btn{background:#e6f3ff;color:#0068ff;border:1px solid #b8dcff}
+.card-actions .fb-btn:hover{background:#d4ecff}
+.fb-selected{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin:10px 0 4px;background:#eaf5ff;border:1px solid #b8dcff;border-radius:10px;font-size:13px;font-weight:650;color:#0f4c75}
+.fb-selected button{background:none;color:#b32935;font-size:13px;font-weight:700;padding:2px 6px}
+.fb-groups{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow-y:auto;padding-right:2px;align-content:flex-start}
+.fb-group-row{display:inline-flex;align-items:center;gap:4px;padding:5px 7px 5px 9px;border:1px solid #cfe0ee;border-radius:999px;background:#f8fbfe;max-width:100%}
+.fb-group-row label{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:600;color:#17364f;cursor:pointer;min-width:0}
+.fb-group-row label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}
+.fb-group-row input{width:15px;height:15px;margin:0;accent-color:#0877b8;flex-shrink:0}
+.fb-group-row button{background:none;color:#b32935;font-size:12px;padding:1px 4px;line-height:1}
 .fb-queue-panel{max-width:none;margin-top:18px}
 .fb-q-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .fb-q-row small{display:block;color:#587087;margin-top:3px}
