@@ -782,9 +782,37 @@ function fbDrawGroups() {
   const groups=settings.groups||[];
   $('#fb-groups').innerHTML=groups.length?groups.map((g,i)=>'<div class="fb-group-row" title="'+esc(g.url)+'"><label><input type="checkbox" class="fb-pick" data-i="'+i+'" checked><span>'+esc(g.name||'Nhóm '+(i+1))+'</span></label><button type="button" data-del-g="'+i+'" aria-label="Xoá nhóm">✕</button></div>').join(''):'<p class="muted-text">Chưa có nhóm nào. Dán link nhóm FB ở trên để thêm.</p>';
 }
-const FB_OPENERS=['','Gửi anh/chị tham khảo căn này ạ:\n','Cập nhật giỏ hàng mới bên em:\n','Có căn đang sẵn giao dịch, chia sẻ cả nhà:\n','Anh/chị quan tâm xem nhanh thông tin nhé:\n'];
-const FB_CLOSERS=['','\nAnh/chị cần xem nhà thực tế nhắn em nhé.','\nInbox hoặc gọi em để nhận thêm hình chi tiết ạ.','\nHỗ trợ xem nhà linh hoạt, cảm ơn cả nhà đã xem tin.','\nChi tiết pháp lý & giá tốt anh/chị liên hệ trực tiếp em nha.'];
-const FB_BULLETS=['• ','- ','▪ '];
+const FB_OPENERS=[
+  '',
+  'Gửi anh/chị tham khảo căn này ạ:\n',
+  'Cập nhật giỏ hàng mới bên em:\n',
+  'Có căn đang sẵn giao dịch, chia sẻ cả nhà:\n',
+  'Anh/chị quan tâm xem nhanh thông tin nhé:\n',
+  'Em xin gửi thông tin căn đẹp đang chào:\n',
+  'Hôm nay bên em có căn này giá tốt:\n',
+  'Chia sẻ nhanh căn mới gửi bên em:\n',
+  'Chính chủ gửi em căn này, mời cả nhà tham khảo:\n',
+  'Thêm lựa chọn tốt cho anh/chị đang tìm nhà:\n',
+  'Gửi cả nhà thông tin chi tiết căn đang bán/thuê:\n',
+  'Cả nhà tham khảo qua căn này nhé:\n'
+];
+const FB_CLOSERS=[
+  '',
+  '\nAnh/chị cần xem nhà thực tế nhắn em nhé.',
+  '\nInbox hoặc gọi em để nhận thêm hình chi tiết ạ.',
+  '\nHỗ trợ xem nhà linh hoạt, cảm ơn cả nhà đã xem tin.',
+  '\nChi tiết pháp lý & giá tốt anh/chị liên hệ trực tiếp em nha.',
+  '\nEm giữ chìa xem nhanh, anh/chị cứ nhắn em ạ.',
+  '\nQuan tâm inbox em gửi sổ & layout chi tiết.',
+  '\nLiên hệ em trao đổi trực tiếp và thương lượng tốt nhất.',
+  '\nXem nhà báo em trước 30 phút để em sắp xếp nhé.',
+  '\nCảm ơn anh/chị đã đọc tin, cần thêm thông tin cứ gọi em.',
+  '\nAnh/chị thiện chí em hỗ trợ làm việc chính chủ luôn ạ.',
+  '\nNhắn Zalo hoặc gọi em để đi xem thực tế ngay nhé.'
+];
+const FB_BULLETS=['• ','- ','▪ ','▸ ','✓ ','— '];
+const FB_CONTACT_LABELS=['SĐT liên hệ:','Liên hệ:','LH xem nhà:','Call/Zalo:','Alo/Zalo:'];
+const FB_PRICE_LABELS=['Giá:','Giá chào:','Mức giá:','Giá mong muốn:'];
 function fbStripVary(raw) {
   let s=String(raw||'').trim();
   for(const o of FB_OPENERS) {
@@ -797,12 +825,50 @@ function fbStripVary(raw) {
   }
   return s;
 }
-function fbVaryText(raw, seed=Math.floor(Math.random()*999)) {
+function fbVaryText(raw, seed=Math.floor(Math.random()*9999)) {
   const opener=FB_OPENERS[seed%FB_OPENERS.length];
-  const closer=FB_CLOSERS[Math.floor(seed/2)%FB_CLOSERS.length];
-  const bullet=FB_BULLETS[Math.floor(seed/3)%FB_BULLETS.length];
-  const clean=fbStripVary(raw).split('\n').map(l=>l.replace(/^(?:•|-|▪)\s+/,bullet)).join('\n');
-  return (opener+clean+closer).trim();
+  const closer=FB_CLOSERS[(seed*3+1)%FB_CLOSERS.length];
+  const bullet=FB_BULLETS[(seed*5+2)%FB_BULLETS.length];
+  const contactLabel=FB_CONTACT_LABELS[seed%FB_CONTACT_LABELS.length];
+  const priceLabel=FB_PRICE_LABELS[(seed+2)%FB_PRICE_LABELS.length];
+  const lines=fbStripVary(raw).split('\n');
+  const head=[], bullets=[], priceLines=[], contactLines=[], tail=[];
+  let seenBullet=false;
+  for(const line of lines) {
+    const t=line.trim();
+    if(!t) { if(!seenBullet) head.push(''); continue; }
+    if(/^(?:SĐT liên hệ|Liên hệ|LH xem nhà|Call\/Zalo|Alo\/Zalo)\s*:/i.test(t)) {
+      contactLines.push(t.replace(/^(?:SĐT liên hệ|Liên hệ|LH xem nhà|Call\/Zalo|Alo\/Zalo)\s*:/i,contactLabel));
+    } else if(/^(?:•|-|▪|▸|✓|—)\s+/.test(t)) {
+      seenBullet=true;
+      const body=t.replace(/^(?:•|-|▪|▸|✓|—)\s+/,'');
+      if(/^(?:Giá|Giá chào|Mức giá|Giá mong muốn)\s*:/i.test(body)) {
+        priceLines.push(bullet+body.replace(/^(?:Giá|Giá chào|Mức giá|Giá mong muốn)\s*:/i,priceLabel));
+      } else {
+        bullets.push(bullet+body);
+      }
+    } else if(!seenBullet) {
+      head.push(t);
+    } else {
+      tail.push(t);
+    }
+  }
+  // Xáo thứ tự các dòng thông số (deterministic theo seed) để mỗi nhóm mỗi khác
+  let s=seed+17;
+  for(let i=bullets.length-1;i>0;i--) {
+    s=(s*1103515245+12345)>>>0;
+    const j=s%(i+1);
+    [bullets[i],bullets[j]]=[bullets[j],bullets[i]];
+  }
+  const priceFirst=(seed%2===0);
+  const mid=priceFirst?[...priceLines,...bullets]:[...bullets,...priceLines];
+  const assembled=[
+    ...head.filter((l,i)=>l||i>0),
+    ...(mid.length?['',...mid]:[]),
+    ...(tail.length?['',...tail]:[]),
+    ...(contactLines.length?['',...contactLines]:[])
+  ].join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  return (opener+assembled+closer).trim();
 }
 function fbDrawQueue() {
   const statusLabel={pending:'Chờ đăng',done:'Đã đăng',failed:'Lỗi'};
