@@ -661,13 +661,50 @@ function dDraw(){
   const slice=list.slice(dPage*size,(dPage+1)*size);
   if(!slice.length) { $('#d-list').innerHTML='<p>Chưa có dữ liệu.</p>'; return; }
   if(isMobile) {
-    $('#d-list').innerHTML=slice.map(r=>'<div class="d-row"><div><span class="code">'+esc(r.code||'—')+'</span>'+(r.project?' <span class="d-proj-tag">'+esc(r.project)+'</span>':'')+'<br><b>'+esc(r.name||'(chưa tên)')+'</b>'+(r.price?'<br><span class="d-price">'+esc(r.price)+'</span>':'')+'</div><div class="d-phones">'+phoneLinks(r.phone)+'</div></div>').join('');
+    $('#d-list').innerHTML=slice.map(r=>'<div class="d-row" data-dk="'+esc(r.key)+'"><div><span class="code">'+esc(r.code||'—')+'</span>'+(r.project?' <span class="d-proj-tag">'+esc(r.project)+'</span>':'')+'<br><b>'+esc(r.name||'(chưa tên)')+'</b>'+(r.price?'<br><span class="d-price">'+esc(r.price)+'</span>':'')+'</div><div class="d-phones">'+phoneLinks(r.phone)+'</div><div class="d-row-actions"><button type="button" class="d-del-row" data-ddel="'+esc(r.key)+'" aria-label="Xoá dòng">✕</button></div></div>').join('');
   } else {
-    $('#d-list').innerHTML='<div class="d-table-wrap"><table class="d-table"><thead><tr><th>Mã căn</th><th>Tên</th><th>Giá</th><th>SĐT / Zalo</th></tr></thead><tbody>'+
-      slice.map(r=>'<tr><td><span class="code">'+esc(r.code||'—')+'</span>'+(r.project?'<br><span class="d-proj-tag">'+esc(r.project)+'</span>':'')+'</td><td><b>'+esc(r.name||'(chưa tên)')+'</b></td><td class="d-price">'+esc(r.price||'—')+'</td><td><div class="d-phones">'+phoneLinks(r.phone)+'</div></td></tr>').join('')+
+    $('#d-list').innerHTML='<div class="d-table-wrap"><table class="d-table"><thead><tr><th>Mã căn</th><th>Tên</th><th>Giá</th><th>SĐT / Zalo</th><th></th></tr></thead><tbody>'+
+      slice.map(r=>'<tr data-dk="'+esc(r.key)+'"><td><span class="code">'+esc(r.code||'—')+'</span>'+(r.project?'<br><span class="d-proj-tag">'+esc(r.project)+'</span>':'')+'</td><td><b>'+esc(r.name||'(chưa tên)')+'</b></td><td class="d-price">'+esc(r.price||'—')+'</td><td><div class="d-phones">'+phoneLinks(r.phone)+'</div></td><td><button type="button" class="d-del-row" data-ddel="'+esc(r.key)+'" title="Xoá dòng" aria-label="Xoá dòng">✕</button></td></tr>').join('')+
       '</tbody></table></div>';
   }
 }
+let dEditing=null;
+function dOpenEdit(row) {
+  dEditing=row;
+  const f=$('#d-edit-form');
+  f.elements.project.value=row.project||'';
+  f.elements.code.value=row.code||'';
+  f.elements.price.value=row.price||'';
+  f.elements.name.value=row.name||'';
+  f.elements.phone.value=row.phone||'';
+  $('#d-edit-dlg').showModal();
+}
+$('#d-edit-close').onclick=$('#d-edit-cancel').onclick=()=>$('#d-edit-dlg').close();
+$('#d-list').onclick=async e=>{
+  if(e.target.closest('a')) return;
+  const del=e.target.closest('[data-ddel]');
+  if(del) {
+    e.stopPropagation();
+    if(!confirm('Xoá dòng này?')) return;
+    try{await dCall('DELETE',null,'?key='+encodeURIComponent(del.dataset.ddel));await dLoad();toast('Đã xoá dòng.');}catch(err){toast(err.message);}
+    return;
+  }
+  const rowEl=e.target.closest('[data-dk]');
+  if(rowEl) {
+    const row=leads.find(r=>r.key===rowEl.dataset.dk);
+    if(row) dOpenEdit(row);
+  }
+};
+$('#d-edit-form').onsubmit=async e=>{
+  e.preventDefault(); if(!dEditing) return;
+  const f=new FormData(e.target);
+  const data={oldKey:dEditing.key,project:f.get('project'),code:unitCode(String(f.get('code')||'')),price:f.get('price'),name:f.get('name'),phone:f.get('phone')};
+  try{await dCall('PUT',data);$('#d-edit-dlg').close();await dLoad();toast('Đã cập nhật dòng.');}catch(err){toast(err.message);}
+};
+$('#d-edit-del').onclick=async()=>{
+  if(!dEditing||!confirm('Xoá dòng này?')) return;
+  try{await dCall('DELETE',null,'?key='+encodeURIComponent(dEditing.key));$('#d-edit-dlg').close();await dLoad();toast('Đã xoá dòng.');}catch(err){toast(err.message);}
+};
 async function dCall(method,data,query=''){const r=await fetch('/api/data'+query,{method,headers:{'Content-Type':'application/json'},body:data&&JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}
 const dLoad=()=>dCall('GET').then(v=>{leads=v;dDraw();}).catch(e=>toast(e.message));
 const loadScript=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>fail(Error('Không tải được bộ đọc Excel.'));document.head.append(s);});
@@ -735,9 +772,19 @@ function fbDrawListings() {
   sel.innerHTML='<option value="">-- Chọn sản phẩm --</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(title(x)+' · '+priceLabel(x))+'</option>').join('');
   if(cur) sel.value=cur;
 }
+const FB_OPENERS=['','Gửi anh/chị tham khảo căn này ạ:\n','Cập nhật giỏ hàng mới bên em:\n','Có căn đang sẵn giao dịch, chia sẻ cả nhà:\n','Anh/chị quan tâm xem nhanh thông tin nhé:\n'];
+const FB_CLOSERS=['','\nAnh/chị cần xem nhà thực tế nhắn em nhé.','\nInbox hoặc gọi em để nhận thêm hình chi tiết ạ.','\nHỗ trợ xem nhà linh hoạt, cảm ơn cả nhà đã xem tin.','\nChi tiết pháp lý & giá tốt anh/chị liên hệ trực tiếp em nha.'];
+const FB_BULLETS=['• ','- ','▪ '];
+function fbVaryText(raw, seed=Math.floor(Math.random()*999)) {
+  const opener=FB_OPENERS[seed%FB_OPENERS.length];
+  const closer=FB_CLOSERS[Math.floor(seed/2)%FB_CLOSERS.length];
+  const bullet=FB_BULLETS[Math.floor(seed/3)%FB_BULLETS.length];
+  const clean=String(raw||'').trim().split('\n').map(l=>l.replace(/^(?:•|-|▪)\s+/,bullet)).join('\n');
+  return (opener+clean+closer).trim();
+}
 function fbDrawQueue() {
   const statusLabel={pending:'Chờ đăng',done:'Đã đăng',failed:'Lỗi'};
-  $('#fb-queue').innerHTML=fbQueueList.length?fbQueueList.map(q=>'<div class="fb-q-row"><div><span class="fb-status '+esc(q.status)+'">'+(statusLabel[q.status]||q.status)+'</span><b>'+esc(q.payload?.groupName||q.payload?.groupUrl||'Nhóm')+'</b><small>'+esc(String(q.payload?.text||'').slice(0,110))+(String(q.payload?.text||'').length>110?'…':'')+(q.payload?.lastError?' · '+esc(q.payload.lastError):'')+'</small></div><button type="button" class="icon-btn" data-del-q="'+esc(q.id)+'" aria-label="Xoá khỏi hàng đợi">✕</button></div>').join(''):'<p class="muted-text">Hàng đợi đang trống.</p>';
+  $('#fb-queue').innerHTML=fbQueueList.length?fbQueueList.map(q=>'<div class="fb-q-row"><div style="flex:1;min-width:0"><span class="fb-status '+esc(q.status)+'">'+(statusLabel[q.status]||q.status)+'</span><b>'+esc(q.payload?.groupName||q.payload?.groupUrl||'Nhóm')+'</b>'+(q.payload?.lastError?'<small style="color:#b32935">'+esc(q.payload.lastError)+'</small>':'')+'<pre class="fb-q-text">'+esc(q.payload?.text||'')+'</pre></div><button type="button" class="icon-btn" data-del-q="'+esc(q.id)+'" aria-label="Xoá khỏi hàng đợi">✕</button></div>').join(''):'<p class="muted-text">Hàng đợi đang trống.</p>';
 }
 async function fbLoad() {
   fbDrawGroups(); fbDrawListings();
@@ -768,13 +815,19 @@ $('#fb-check-all').onclick=()=>{
   const allOn=boxes.every(b=>b.checked);
   boxes.forEach(b=>b.checked=!allOn);
 };
+$('#fb-shuffle').onclick=()=>{
+  const text=$('#fb-text').value.trim(); if(!text) return toast('Chưa có nội dung để xáo trộn.');
+  $('#fb-text').value=fbVaryText(text,Math.floor(Math.random()*999));
+  toast('Đã xáo trộn nội dung.');
+};
 $('#fb-enqueue').onclick=async()=>{
   const text=$('#fb-text').value.trim();
   const chosen=[...document.querySelectorAll('.fb-pick:checked')].map(b=>settings.groups[Number(b.dataset.i)]).filter(Boolean);
   if(!text) return toast('Chưa có nội dung bài đăng.');
   if(!chosen.length) return toast('Chọn ít nhất 1 nhóm Facebook.');
   const x=items.find(v=>v.id===$('#fb-listing').value);
-  const payload=chosen.map(g=>({listingId:x?.id||'',groupName:g.name,groupUrl:g.url,text,imageRefs:x?.imageRefs||[]}));
+  const base=Math.floor(Math.random()*999);
+  const payload=chosen.map((g,idx)=>({listingId:x?.id||'',groupName:g.name,groupUrl:g.url,text:fbVaryText(text,base+idx*5),imageRefs:x?.imageRefs||[]}));
   try {
     const r=await fetch('/api/fb-queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:payload})});
     const v=await r.json(); if(!r.ok) throw Error(v.error);

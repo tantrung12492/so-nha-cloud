@@ -127,10 +127,12 @@ def main() -> int:
 
     print(f"Tìm thấy {len(pending)} bài chờ đăng (delay random {min_delay}-{max_delay}s).")
 
+    use_random = os.environ.get("FB_RANDOMIZE", "0") == "1"
     if args.dry_run:
         for idx, item in enumerate(pending, start=1):
             p = item.get("payload", {})
-            varied = randomize_text(p.get("text", ""))
+            raw_text = p.get("text", "")
+            varied = randomize_text(raw_text) if use_random else raw_text
             print(f"[{idx}/{len(pending)}] {p.get('groupName') or p.get('groupUrl')}")
             print(varied)
             print("-" * 40)
@@ -142,7 +144,7 @@ def main() -> int:
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        print("Chưa cài playwright. Chạy: pip install playwright && playwright install chromium", file=sys.stderr)
+        print("Chưa cài playwright. Chạy: py -m pip install playwright && py -m playwright install chromium", file=sys.stderr)
         return 1
 
     with tempfile.TemporaryDirectory(prefix="sonha-fb-") as _tmp, sync_playwright() as pw:
@@ -154,7 +156,8 @@ def main() -> int:
                 item_id = item["id"]
                 p = item.get("payload", {})
                 group_url = p.get("groupUrl", "")
-                varied = randomize_text(p.get("text", ""))
+                raw_text = p.get("text", "")
+                varied = randomize_text(raw_text) if use_random else raw_text
                 print(f"[{idx}/{len(pending)}] Đang đăng: {p.get('groupName') or group_url}")
                 try:
                     post_to_group(page, group_url, varied, dry_run=False)

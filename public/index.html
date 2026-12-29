@@ -49,6 +49,23 @@
     <div id="d-list"></div>
     <div id="d-pager"></div>
   </section>
+  <dialog id="d-edit-dlg">
+    <form id="d-edit-form">
+      <div class="dialog-head"><h2>Sửa dòng Data</h2><button type="button" class="icon-btn close-btn" id="d-edit-close" aria-label="Đóng">✕</button></div>
+      <div class="form-grid">
+        <label class="full">Dự án / khu<input name="project" placeholder="VD: Empire City"></label>
+        <label>Mã căn<input name="code" placeholder="VD: A.01.01"></label>
+        <label>Giá<input name="price" placeholder="VD: 12 tỷ"></label>
+        <label class="full">Tên<input name="name" placeholder="Tên chủ nhà"></label>
+        <label class="full">SĐT<input name="phone" placeholder="0901234567 (nhiều số ngăn bằng dấu ,)"></label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="danger" id="d-edit-del" style="margin-right:auto">Xoá dòng</button>
+        <button type="button" class="secondary" id="d-edit-cancel">Hủy</button>
+        <button class="primary" type="submit">Lưu thay đổi</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="d-proj-dlg">
     <form id="d-proj-form">
       <div class="dialog-head"><h2 id="d-proj-title">Chọn dự án</h2><button type="button" class="icon-btn close-btn" id="d-proj-close" aria-label="Đóng">✕</button></div>
@@ -65,7 +82,7 @@
         <p class="muted-text">Web chỉ lưu danh sách nhóm và hàng đợi bài viết. <b>Không lưu mật khẩu Facebook lên web</b> — bạn đăng nhập FB 1 lần trong cửa sổ Chrome khi chạy <code>scripts/fb_worker.py</code> trên máy nhà.</p>
         <label>Chọn nhanh từ giỏ hàng<select id="fb-listing"></select></label>
         <label>Nội dung gốc (script sẽ tự xáo trộn nhẹ mỗi nhóm)<textarea id="fb-text" rows="8" placeholder="Chọn sản phẩm ở trên hoặc tự soạn nội dung..."></textarea></label>
-        <div class="dialog-actions"><button type="button" class="primary" id="fb-enqueue">＋ Đưa vào hàng đợi</button></div>
+        <div class="dialog-actions"><button type="button" class="secondary" id="fb-shuffle">🎲 Xáo trộn thử</button><button type="button" class="primary" id="fb-enqueue">＋ Đưa vào hàng đợi</button></div>
       </div>
       <div class="draft-panel">
         <div class="section-head"><h2>Nhóm Facebook</h2><button type="button" class="link-btn" id="fb-check-all" style="margin:0">Chọn tất cả</button></div>

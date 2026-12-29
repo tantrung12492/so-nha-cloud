@@ -13,7 +13,7 @@ require('pg').Pool=class {
     if(sql.startsWith('insert into sonha.settings')) {settings=args[1];return {rowCount:1};}
     if(sql.startsWith('select payload from sonha.settings')) return {rows:settings?[{payload:settings}]:[]};
     if(sql.startsWith('create table if not exists sonha.leads')) return {rowCount:0};
-    if(sql.startsWith('select payload from sonha.leads')) return {rows:[...leadsMap.values()].map(p=>({payload:p}))};
+    if(sql.startsWith('select key,payload from sonha.leads')) return {rows:[...leadsMap.entries()].map(([key,payload])=>({key,payload}))};
     if(sql.startsWith('insert into sonha.leads')) {
       args[0].forEach((k,i)=>{
         const next=JSON.parse(args[1][i]), old=leadsMap.get(k);
@@ -30,6 +30,8 @@ require('pg').Pool=class {
       }
       return {rowCount:count};
     }
+    if(sql.startsWith('delete from sonha.leads where key=')) {leadsMap.delete(args[0]);return {rowCount:1};}
+    if(sql.startsWith('insert into sonha.leads(key,payload) values')) {leadsMap.set(args[0],args[1]);return {rowCount:1};}
     if(sql.startsWith('delete from sonha.leads')) {
       if(args?.[0]) { for(const [k,v] of leadsMap) if((v.project||'')===args[0]) leadsMap.delete(k); }
       else leadsMap.clear();

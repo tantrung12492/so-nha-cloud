@@ -466,6 +466,11 @@ dialog[open]::backdrop{animation:backdrop-in .2s ease}
 .d-danger-btn{margin-left:auto;border:1px solid #f0b4ba;background:#fff5f5;color:#b32935;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;white-space:nowrap}
 .d-danger-btn:hover{background:#ffe5e7;border-color:#e28a93}
 .d-table .code,.d-row .code{display:inline-block;border:0;background:none;padding:0;font-weight:800;font-size:14px;color:#17364f;margin:0}
+.d-table tbody tr,.d-row{cursor:pointer}
+.d-del-row{background:none;border:0;color:#b32935;font-size:15px;font-weight:700;padding:6px 8px;border-radius:7px;cursor:pointer}
+.d-del-row:hover{background:#ffe5e7}
+.d-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.fb-q-text{white-space:pre-wrap;font-size:12px;color:#42647b;margin:4px 0 0;background:#f7fbff;border:1px solid #e1edf6;border-radius:8px;padding:6px 8px;max-height:110px;overflow:auto}
 .ranges{flex:1 1 100%;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 18px}.range-pair{display:flex;align-items:center;gap:6px;font-size:13px}.range-pair b{min-width:44px}.range-pair input{width:80px;padding:9px;border:1px solid #cfdfea;border-radius:10px;font-size:16px}
 @media(max-width:700px){.range-pair{width:100%}.range-pair b{min-width:52px}.range-pair input{flex:1;width:0}}
 #d-pager{display:flex;gap:6px;justify-content:center;margin:14px 0 80px}#d-pager button,#d-pager select{min-height:42px;padding:0 12px;border:1px solid #0877b8;border-radius:10px;background:#fff;color:#0877b8;font:600 14px inherit}
