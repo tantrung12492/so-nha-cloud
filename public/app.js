@@ -848,7 +848,12 @@ $('#fb-enqueue').onclick=async()=>{
 };
 $('#fb-queue').onclick=async e=>{
   const del=e.target.closest('[data-del-q]'); if(!del) return;
-  try{await fetch('/api/fb-queue/'+del.dataset.delQ,{method:'DELETE'});await fbLoad();}catch(err){toast(err.message);}
+  try{
+    const r=await fetch('/api/fb-queue/'+del.dataset.delQ,{method:'DELETE'});
+    const v=await r.json().catch(()=>({}));
+    if(!r.ok) throw Error(v.error||'Không xoá được bài.');
+    await fbLoad();toast('Đã xoá khỏi hàng đợi.');
+  }catch(err){toast(err.message);}
 };
 $('#fb-refresh').onclick=fbLoad;
 $('#fb-tab').onclick=()=>page('fb');
