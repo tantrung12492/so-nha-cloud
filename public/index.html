@@ -41,8 +41,8 @@
       <button type="button" class="secondary d-btn" id="d-price-btn">↻ Cập nhật giá</button>
       <input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden>
       <input type="file" id="d-price-file" accept=".xlsx,.xls,.csv" hidden>
-      <input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá">
-      <button type="button" class="link-btn" id="d-clear">Xoá data</button>
+      <div class="d-search-wrap"><input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá"><button type="button" id="d-q-clear" aria-label="Xoá từ khoá" title="Xoá tìm kiếm" hidden>✕</button></div>
+      <button type="button" class="d-danger-btn" id="d-clear">⚠ Xoá data</button>
     </div>
     <div id="d-projects" class="d-projects"></div>
     <p id="d-sum"></p>

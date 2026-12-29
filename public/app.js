@@ -656,7 +656,7 @@ function dDraw(){
   const size=isMobile?10:50, pages=Math.max(1,Math.ceil(list.length/size));
   dPage=Math.min(Math.max(dPage,0),pages-1);
   $('#d-sum').textContent=list.length+' / '+leads.length+' dòng'+(dProject?' · '+dProject:'');
-  $('#d-clear').textContent=dProject?'Xoá '+dProject:'Xoá hết data';
+  $('#d-clear').textContent=dProject?'⚠ Xoá '+dProject:'⚠ Xoá hết data';
   $('#d-pager').innerHTML=pages>1?'<button type="button" data-p="0">«</button><button type="button" data-p="'+(dPage-1)+'">‹ Trước</button><select aria-label="Chọn trang">'+Array.from({length:pages},(_,i)=>'<option value="'+i+'"'+(i===dPage?' selected':'')+'>Trang '+(i+1)+'/'+pages+'</option>').join('')+'</select><button type="button" data-p="'+(dPage+1)+'">Sau ›</button><button type="button" data-p="'+(pages-1)+'">»</button>':'';
   const slice=list.slice(dPage*size,(dPage+1)*size);
   if(!slice.length) { $('#d-list').innerHTML='<p>Chưa có dữ liệu.</p>'; return; }
@@ -708,13 +708,18 @@ $('#d-price-file').onchange=async e=>{const file=e.target.files[0];if(!file)retu
   }catch(err){toast(err.message);}
   e.target.value='';};
 $('#d-projects').onclick=e=>{const b=e.target.closest('[data-dp]');if(b){dProject=b.dataset.dp;dPage=0;dDraw();}};
-$('#d-q').oninput=()=>{dPage=0;dDraw();};
+$('#d-q').oninput=()=>{dPage=0;$('#d-q-clear').hidden=!$('#d-q').value;dDraw();};
+$('#d-q-clear').onclick=()=>{$('#d-q').value='';$('#d-q-clear').hidden=true;dPage=0;dDraw();$('#d-q').focus();};
 const dGo=n=>{dPage=n;dDraw();$('#data-page').scrollIntoView();};
 $('#d-pager').onclick=e=>{const b=e.target.closest('[data-p]');if(b)dGo(Number(b.dataset.p));};
 $('#d-pager').onchange=e=>dGo(Number(e.target.value));
 $('#d-clear').onclick=async()=>{
-  const msg=dProject?'Xoá toàn bộ data của dự án '+dProject+'?':'Xoá TOÀN BỘ data thô của cả nhóm?';
-  if(!confirm(msg))return;
+  if(dProject) {
+    if(!confirm('CẢNH BÁO: Xoá toàn bộ data của dự án "'+dProject+'"? Không thể hoàn tác!')) return;
+  } else {
+    const ok=prompt('CẢNH BÁO: Bạn sắp xoá TOÀN BỘ data thô của cả nhóm (không thể hoàn tác).\nGõ XOA để xác nhận:');
+    if(String(ok||'').trim().toUpperCase()!=='XOA') return;
+  }
   try{await dCall('DELETE',null,dProject?'?project='+encodeURIComponent(dProject):'');if(dProject)dProject='';await dLoad();}catch(err){toast(err.message);}
 };
 $('#data-tab').onclick=()=>page('data');
