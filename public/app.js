@@ -290,17 +290,22 @@ function applyParsed(v,raw) {
   field('notes').value=raw;syncForm();markRequired();
 }
 $('#parse').onclick=()=>{
-  const raw=$('#paste-text').value.trim().replace(/^["“]|["”]$/g,''); if(!raw)return toast('Chưa có nội dung.');
-  applyParsed(parseListing(raw,projects,directions),raw);toast('Đã điền. Kiểm tra lại trước khi lưu.');
+  const raw=$('#paste-text').value.trim().replace(/^["“]|["”]$/g,''); if(!raw)return setAiStatus('Chưa có nội dung tin.','err');
+  applyParsed(parseListing(raw,projects,directions),raw);setAiStatus('Đã điền nhanh. Kiểm tra lại trước khi lưu.','ok');
 };
+function setAiStatus(msg,cls='') {
+  const el=$('#ai-status'); if(!el) return;
+  el.textContent=msg; el.className=cls; el.hidden=!msg;
+}
 $('#parse-ai').onclick=async()=>{
-  const raw=$('#paste-text').value.trim(); if(!raw)return toast('Chưa có nội dung.');
+  const raw=$('#paste-text').value.trim(); if(!raw)return setAiStatus('Chưa có nội dung tin.','err');
   const btn=$('#parse-ai'); btn.disabled=true; btn.textContent='Đang phân tích...';
+  setAiStatus('AI đang đọc tin đăng...');
   try {
     const r=await fetch('/api/parse-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:raw})});
     const v=await r.json(); if(!r.ok) throw Error(v.error||'Không gọi được AI.');
-    applyParsed(v,raw);toast('AI đã điền xong. Kiểm tra lại trước khi lưu.');
-  } catch(err){toast(err.message);}
+    applyParsed(v,raw);setAiStatus('AI đã điền xong. Kiểm tra lại trước khi lưu.','ok');
+  } catch(err){setAiStatus(err.message,'err');}
   finally {btn.disabled=false;btn.textContent='✨ Điền bằng AI';}
 };
 $('#image-list').onclick=e=>{if(e.target.dataset.index!==undefined){photos.splice(Number(e.target.dataset.index),1);showPhotos();renderEditorGallery();}};
@@ -383,10 +388,11 @@ function hashtag(s) {
 
 
 function page(name) {
-  for(const p of ['inventory','zalo','khach','data']) $('#'+p+'-page').hidden=p!==name;
-  for(const p of ['inventory','khach','data']) $('#'+p+'-tab').classList.toggle('active',name===p);
+  for(const p of ['inventory','zalo','khach','data','fb']) $('#'+p+'-page').hidden=p!==name;
+  for(const p of ['inventory','khach','data','fb']) $('#'+p+'-tab').classList.toggle('active',name===p);
   document.body.classList.toggle('khach',name==='khach');
   if(name==='data') dLoad();
+  if(name==='fb') fbLoad();
   if(name==='khach') kLoad(); else if($('#k-dlg').open) $('#k-dlg').close();
   window.scrollTo(0,0);
 }
@@ -614,17 +620,34 @@ const unitCode=v=>{const m=/^([A-Z]{1,3})[\s._-]*(\d{2})[\s._-]*(\d{2}[A-Z]?)$/i
 // Một ô nhiều số: tách ra, mỗi số một nút gọi và Zalo (số bàn 02 không có Zalo)
 const phoneLinks=text=>String(text).split(/[;,\/\n]+/).map(part=>{const p=part.replace(/\(.*?\)/g,'').replace(/\D/g,'');if(p.length<9)return '';
   return '<span class="d-phone"><a href="tel:'+p+'">📞 '+esc(part.trim())+'</a>'+(p.startsWith('02')?'':'<a href="https://zalo.me/'+p+'" target="_blank" rel="noopener">Zalo</a>')+'</span>';}).join('');
-let leads=[], dPage=0, dProject='';
+let leads=[], dPage=0, dProject='', dImportMode='import', dImportTarget='';
 const dProjOpts=()=>[...new Set([...Object.keys(projects),...leads.map(r=>r.project).filter(Boolean)])];
 function dDrawProjects() {
   const sel=$('#d-import-project'), cur=sel.value;
-  sel.innerHTML='<option value="">Chọn dự án / khu</option>'+dProjOpts().map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');
+  sel.innerHTML='<option value="">(Chung / chưa phân dự án)</option>'+dProjOpts().map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');
   if(cur) sel.value=cur;
   const counts=new Map();
   for(const r of leads) if(r.project) counts.set(r.project,(counts.get(r.project)||0)+1);
   const list=[...counts.keys()].sort();
   $('#d-projects').innerHTML=list.length?['',...list].map(p=>'<button type="button" class="d-chip'+(dProject===p?' on':'')+'" data-dp="'+esc(p)+'">'+(p?esc(p)+' ('+counts.get(p)+')':'Tất cả ('+leads.length+')')+'</button>').join(''):'';
 }
+function openDataProjectDlg(mode) {
+  dImportMode=mode;
+  dDrawProjects();
+  $('#d-proj-title').textContent=mode==='prices'?'Cập nhật giá cho dự án nào?':'Lưu data này vào dự án nào?';
+  $('#d-import-project').value=dProject||'';
+  $('#d-import-new').value='';
+  $('#d-proj-dlg').showModal();
+}
+$('#d-import-btn').onclick=()=>openDataProjectDlg('import');
+$('#d-price-btn').onclick=()=>openDataProjectDlg('prices');
+$('#d-proj-close').onclick=$('#d-proj-cancel').onclick=()=>$('#d-proj-dlg').close();
+$('#d-proj-form').onsubmit=e=>{
+  e.preventDefault();
+  dImportTarget=($('#d-import-new').value||'').trim()||$('#d-import-project').value;
+  $('#d-proj-dlg').close();
+  $(dImportMode==='prices'?'#d-price-file':'#d-file').click();
+};
 function dDraw(){
   dDrawProjects();
   const q=norm($('#d-q').value);
@@ -662,7 +685,7 @@ $('#d-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;
     if(head<0)throw Error('Không thấy cột SĐT trong file.');
     const titles=rows[head].map(c=>norm(String(c)));
     const at=Object.fromEntries(Object.entries(keys).map(([k,re])=>[k,titles.findIndex(t=>re.test(t))]));
-    const project=$('#d-import-project').value;
+    const project=dImportTarget;
     const data=rows.slice(head+1).map(r=>{const o=Object.fromEntries(Object.entries(at).map(([k,i])=>[k,String(i<0?'':r[i]).trim()]));if(/^[35789]\d{8}$/.test(o.phone))o.phone='0'+o.phone;o.code=unitCode(o.code);o.project=project;return o;}).filter(o=>o.phone||o.code);
     const out=await dCall('POST',{project,rows:data});
     if(project) dProject=project;
@@ -678,7 +701,7 @@ $('#d-price-file').onchange=async e=>{const file=e.target.files[0];if(!file)retu
     if(head<0)throw Error('File giá cần cột Mã căn và cột Giá.');
     const titles=rows[head].map(c=>norm(String(c)));
     const atCode=titles.findIndex(t=>keys.code.test(t)), atPrice=titles.findIndex(t=>keys.price.test(t));
-    const project=$('#d-import-project').value||dProject;
+    const project=dImportTarget;
     const data=rows.slice(head+1).map(r=>({code:unitCode(String(r[atCode]||'')),price:String(r[atPrice]||'').trim(),project})).filter(o=>o.code&&o.price);
     const out=await dCall('POST',{mode:'prices',project,rows:data});
     toast('Đã cập nhật giá cho '+out.updated+' dòng.');await dLoad();
@@ -695,3 +718,67 @@ $('#d-clear').onclick=async()=>{
   try{await dCall('DELETE',null,dProject?'?project='+encodeURIComponent(dProject):'');if(dProject)dProject='';await dLoad();}catch(err){toast(err.message);}
 };
 $('#data-tab').onclick=()=>page('data');
+
+// Đăng FB: danh sách nhóm (lưu trong settings.groups) + hàng đợi (/api/fb-queue)
+let fbQueueList=[];
+function fbDrawGroups() {
+  const groups=settings.groups||[];
+  $('#fb-groups').innerHTML=groups.length?groups.map((g,i)=>'<div class="fb-group-row"><label><input type="checkbox" class="fb-pick" data-i="'+i+'" checked><span><b>'+esc(g.name||'Nhóm '+(i+1))+'</b><small>'+esc(g.url)+'</small></span></label><button type="button" data-del-g="'+i+'" aria-label="Xoá nhóm">✕</button></div>').join(''):'<p class="muted-text">Chưa có nhóm nào. Dán link nhóm FB ở trên để thêm.</p>';
+}
+function fbDrawListings() {
+  const sel=$('#fb-listing'), cur=sel.value;
+  sel.innerHTML='<option value="">-- Chọn sản phẩm --</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(title(x)+' · '+priceLabel(x))+'</option>').join('');
+  if(cur) sel.value=cur;
+}
+function fbDrawQueue() {
+  const statusLabel={pending:'Chờ đăng',done:'Đã đăng',failed:'Lỗi'};
+  $('#fb-queue').innerHTML=fbQueueList.length?fbQueueList.map(q=>'<div class="fb-q-row"><div><span class="fb-status '+esc(q.status)+'">'+(statusLabel[q.status]||q.status)+'</span><b>'+esc(q.payload?.groupName||q.payload?.groupUrl||'Nhóm')+'</b><small>'+esc(String(q.payload?.text||'').slice(0,110))+(String(q.payload?.text||'').length>110?'…':'')+(q.payload?.lastError?' · '+esc(q.payload.lastError):'')+'</small></div><button type="button" class="icon-btn" data-del-q="'+esc(q.id)+'" aria-label="Xoá khỏi hàng đợi">✕</button></div>').join(''):'<p class="muted-text">Hàng đợi đang trống.</p>';
+}
+async function fbLoad() {
+  fbDrawGroups(); fbDrawListings();
+  try {
+    const r=await fetch('/api/fb-queue');
+    const v=await r.json(); if(!r.ok) throw Error(v.error);
+    fbQueueList=Array.isArray(v)?v:[]; fbDrawQueue();
+  } catch(err){toast(err.message);}
+}
+$('#fb-listing').onchange=()=>{
+  const x=items.find(v=>v.id===$('#fb-listing').value);
+  if(x) $('#fb-text').value=zaloText(x,settings.contact);
+};
+$('#fb-group-form').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('#fb-group-name').value.trim(), url=$('#fb-group-url').value.trim();
+  if(!name||!url) return;
+  settings.groups=[...(settings.groups||[]),{name,url}];
+  try{await saveSettings();$('#fb-group-form').reset();fbDrawGroups();toast('Đã thêm nhóm.');}catch(err){toast(err.message);}
+};
+$('#fb-groups').onclick=async e=>{
+  const del=e.target.closest('[data-del-g]'); if(!del) return;
+  settings.groups=(settings.groups||[]).filter((_,i)=>i!==Number(del.dataset.delG));
+  try{await saveSettings();fbDrawGroups();toast('Đã xoá nhóm.');}catch(err){toast(err.message);}
+};
+$('#fb-check-all').onclick=()=>{
+  const boxes=[...document.querySelectorAll('.fb-pick')];
+  const allOn=boxes.every(b=>b.checked);
+  boxes.forEach(b=>b.checked=!allOn);
+};
+$('#fb-enqueue').onclick=async()=>{
+  const text=$('#fb-text').value.trim();
+  const chosen=[...document.querySelectorAll('.fb-pick:checked')].map(b=>settings.groups[Number(b.dataset.i)]).filter(Boolean);
+  if(!text) return toast('Chưa có nội dung bài đăng.');
+  if(!chosen.length) return toast('Chọn ít nhất 1 nhóm Facebook.');
+  const x=items.find(v=>v.id===$('#fb-listing').value);
+  const payload=chosen.map(g=>({listingId:x?.id||'',groupName:g.name,groupUrl:g.url,text,imageRefs:x?.imageRefs||[]}));
+  try {
+    const r=await fetch('/api/fb-queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:payload})});
+    const v=await r.json(); if(!r.ok) throw Error(v.error);
+    toast('Đã thêm '+v.count+' bài vào hàng đợi.'); await fbLoad();
+  } catch(err){toast(err.message);}
+};
+$('#fb-queue').onclick=async e=>{
+  const del=e.target.closest('[data-del-q]'); if(!del) return;
+  try{await fetch('/api/fb-queue/'+del.dataset.delQ,{method:'DELETE'});await fbLoad();}catch(err){toast(err.message);}
+};
+$('#fb-refresh').onclick=fbLoad;
+$('#fb-tab').onclick=()=>page('fb');

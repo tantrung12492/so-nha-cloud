@@ -8,7 +8,7 @@
 <body>
   <header class="topbar"><div class="top-inner">
     <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
-    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="data-tab">Data</button><button id="khach-tab">Khách</button></nav>
+    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="data-tab">Data</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
   </div></header>
   <main class="container">
     <div id="inventory-page">
@@ -37,9 +37,10 @@
     </section>
   <section id="data-page" hidden>
     <div class="d-bar">
-      <select id="d-import-project" aria-label="Chọn dự án khi nhập Excel"></select>
-      <label class="primary d-btn">＋ Nhập Excel<input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden></label>
-      <label class="secondary d-btn">↻ Cập nhật giá<input type="file" id="d-price-file" accept=".xlsx,.xls,.csv" hidden></label>
+      <button type="button" class="primary d-btn" id="d-import-btn">＋ Nhập Excel</button>
+      <button type="button" class="secondary d-btn" id="d-price-btn">↻ Cập nhật giá</button>
+      <input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden>
+      <input type="file" id="d-price-file" accept=".xlsx,.xls,.csv" hidden>
       <input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá">
       <button type="button" class="link-btn" id="d-clear">Xoá data</button>
     </div>
@@ -47,6 +48,39 @@
     <p id="d-sum"></p>
     <div id="d-list"></div>
     <div id="d-pager"></div>
+  </section>
+  <dialog id="d-proj-dlg">
+    <form id="d-proj-form">
+      <div class="dialog-head"><h2 id="d-proj-title">Chọn dự án</h2><button type="button" class="icon-btn close-btn" id="d-proj-close" aria-label="Đóng">✕</button></div>
+      <label class="d-proj-field">Dự án / khu<select id="d-import-project"></select></label>
+      <label class="d-proj-field">Hoặc nhập tên dự án mới<input id="d-import-new" placeholder="VD: Sunwah Pearl, Vinhomes..."></label>
+      <div class="dialog-actions"><button type="button" class="secondary" id="d-proj-cancel">Hủy</button><button class="primary" type="submit">Chọn file Excel</button></div>
+    </form>
+  </dialog>
+  <section id="fb-page" hidden>
+    <div class="fb-grid">
+      <div class="draft-panel">
+        <div class="eyebrow muted">ĐĂNG NHÓM FACEBOOK</div>
+        <h2>Soạn &amp; xếp hàng đăng bài</h2>
+        <p class="muted-text">Web chỉ lưu danh sách nhóm và hàng đợi bài viết. <b>Không lưu mật khẩu Facebook lên web</b> — bạn đăng nhập FB 1 lần trong cửa sổ Chrome khi chạy <code>scripts/fb_worker.py</code> trên máy nhà.</p>
+        <label>Chọn nhanh từ giỏ hàng<select id="fb-listing"></select></label>
+        <label>Nội dung gốc (script sẽ tự xáo trộn nhẹ mỗi nhóm)<textarea id="fb-text" rows="8" placeholder="Chọn sản phẩm ở trên hoặc tự soạn nội dung..."></textarea></label>
+        <div class="dialog-actions"><button type="button" class="primary" id="fb-enqueue">＋ Đưa vào hàng đợi</button></div>
+      </div>
+      <div class="draft-panel">
+        <div class="section-head"><h2>Nhóm Facebook</h2><button type="button" class="link-btn" id="fb-check-all" style="margin:0">Chọn tất cả</button></div>
+        <form id="fb-group-form" class="fb-group-form">
+          <input id="fb-group-name" placeholder="Tên nhóm (VD: Cư dân Metropole)" required>
+          <input id="fb-group-url" type="url" placeholder="https://www.facebook.com/groups/..." required>
+          <button class="secondary" type="submit">＋ Thêm nhóm</button>
+        </form>
+        <div id="fb-groups" class="fb-groups"></div>
+      </div>
+    </div>
+    <div class="draft-panel fb-queue-panel">
+      <div class="section-head"><h2>Hàng đợi bài đăng</h2><button type="button" class="secondary" id="fb-refresh">↻ Làm mới</button></div>
+      <div id="fb-queue"></div>
+    </div>
   </section>
     <section id="khach-page" hidden><div class="k-left">
       <div class="k-head"><h2>Quản lý khách hàng</h2><button class="k-gold" id="k-add">+ Thêm khách</button></div>
@@ -69,7 +103,7 @@
     <div class="private-box phone-editor"><div class="owner-heading"><strong>SĐT chủ nhà</strong><button type="button" class="mini-btn" id="add-phone" aria-label="Thêm số điện thoại">＋</button></div>
         <div id="owner-phones"></div><label class="owner-name">Tên chủ nhà<input name="ownerName" placeholder="Tên chủ nhà"></label>
     </div>
-    <details class="paste-box"><summary>Dán tin để điền nhanh</summary><textarea id="paste-text" rows="4" placeholder="Dán nội dung tin..."></textarea><div class="paste-actions"><button type="button" class="secondary" id="parse">Điền vào biểu mẫu</button><button type="button" class="primary" id="parse-ai">✨ Điền bằng AI</button></div><small>Kiểm tra lại các trường trước khi lưu.</small></details>
+    <details class="paste-box"><summary>Dán tin để điền nhanh</summary><textarea id="paste-text" rows="4" placeholder="Dán nội dung tin..."></textarea><div class="paste-actions"><button type="button" class="secondary" id="parse">Điền vào biểu mẫu</button><button type="button" class="primary" id="parse-ai">✨ Điền bằng AI</button></div><p id="ai-status" role="status" hidden></p><small>Kiểm tra lại các trường trước khi lưu.</small></details>
     <div class="form-grid">
       <label>Loại hình *<select name="type"><option>Chung cư</option><option>Nhà phố</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select></label>
       <label>Giao dịch *<select name="deal"><option>Bán</option><option>Thuê</option></select></label>
