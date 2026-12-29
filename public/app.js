@@ -102,7 +102,7 @@ function render() {
   });
   $('#count').textContent=filtered.length+' sản phẩm';
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
-  $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3><span class="commission-tag">'+esc(commissionLabel(x))+'</span></div>'+(x.type==='Chung cư'&&x.project?'<div class="project-line"><span class="project-tag '+(projectColors[x.project]||'')+'">'+esc(x.project)+'</span></div>':'')+'<div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
+  $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+(x.type==='Chung cư'&&x.code?'<span class="cd">'+esc(x.code)+'</span>':'')+'</div>'+(x.type==='Chung cư'&&x.project?'<div class="project-line"><span class="project-tag '+(projectColors[x.project]||'')+'">'+esc(x.project)+'</span></div>':'')+'<div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
   filterBadge();
 }
@@ -401,12 +401,12 @@ document.addEventListener('keydown',e=>{
 $('#share-zalo').onclick=async()=>{
   const x=zaloItem,text=$('#zalo-text').value;
   if(!x)return;
-  copyText(text).then(ok=>{if(ok)toast('Đã chép chữ: vô Zalo nhấn giữ → Dán.');});
+  const copyPromise=copyText(text).then(ok=>{if(ok)toast('Đã chép sẵn nội dung — vào Zalo nhấn giữ → Dán.');return ok;});
   try {
     const files=await Promise.all((x.images||[]).map(async(p,i)=>new File([await (await fetch(p)).blob()],'anh-'+(i+1)+'.jpg',{type:'image/jpeg'})));
     if(files.length && navigator.canShare?.({text,files})) await navigator.share({text,files});
     else if(navigator.share) {await navigator.share({text});if(files.length)toast('Trình duyệt chưa hỗ trợ chia sẻ ảnh.');}
-    else {const ok=await copyText(text);toast(ok?'Đã sao chép. Bấm Mở Zalo để dán tin.':'Hãy chọn và sao chép nội dung.');}
+    else {const ok=await copyPromise;toast(ok?'Đã sao chép. Mở Zalo để dán tin.':'Hãy chọn và sao chép nội dung.');}
   } catch(err){if(err.name!=='AbortError')toast('Không chia sẻ được.');}
 };
 
@@ -477,8 +477,8 @@ const day=t=>t?new Date(t).toLocaleDateString('vi-VN'):'';
 function decorate(){document.querySelectorAll('#cards .card').forEach(card=>{const x=items.find(v=>v.id===card.dataset.id);if(!x)return;
   const im=x.images||[],cover=card.querySelector('.cover');
   if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span><img alt="" src="'+esc(p)+'">'+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
-  if(x.type==='Chung cư'&&x.code)card.querySelector('h3').innerHTML='<span class="tw">'+esc(x.tower||x.project||'Chung cư')+'</span><span class="cd">'+esc(x.code)+'</span>';
-  card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div>');});}
+  if(x.type==='Chung cư'&&x.code)card.querySelector('h3').innerHTML='<span class="tw">'+esc(x.tower||x.project||'Chung cư')+'</span>';
+  card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="card-meta"><span class="commission-tag">'+esc(commissionLabel(x))+'</span><div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div></div>');});}
 
 // Khách hàng (giao diện theo bản quản lý khách cũ)
 let customersList=[],current=null,kFilter='',kSaving=false;

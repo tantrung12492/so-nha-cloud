@@ -301,8 +301,20 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .card .cover{flex:0 0 auto}
 .card-body{flex:1;display:flex;flex-direction:column}
 .upd{margin-top:auto;padding-top:8px}
-.card h3 .tw{display:inline-block;border:2px solid #111;border-radius:6px;padding:0 9px}
-.card h3 .cd{margin-left:1.2em}
+.card h3 .tw{display:inline-block;padding:0}
+.card h3 .cd{margin-left:0}
+.card-heading .cd{flex-shrink:0;font-size:13px;font-weight:800;color:#17364f;background:#edf4fb;border:1px solid #d2e2f2;border-radius:8px;padding:4px 9px;white-space:nowrap}
+.card-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px;margin-bottom:8px}
+.card-meta .commission-tag{font-size:11px;padding:4px 7px;white-space:nowrap}
+.card-meta .upd{margin:0;padding:0;text-align:right}
+/* Popup mượt mà */
+@keyframes dlg-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes pop-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+dialog[open]{animation:dlg-in .2s cubic-bezier(.22,1,.36,1)}
+dialog[open]::backdrop{animation:backdrop-in .2s ease}
+.price-filter[open] .price-popover,.extra-filters.filter-toolbar.open{animation:pop-in .18s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop,.price-filter[open] .price-popover,.extra-filters.filter-toolbar.open{animation:none}}
 /* Giỏ hàng: ngày + nút luôn nằm đáy thẻ, ô tìm kiếm kéo hết hàng */
 .card .card-actions{margin-top:0}
 .filters .search{max-width:none;flex:1 1 260px}
