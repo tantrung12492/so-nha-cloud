@@ -22,7 +22,21 @@ async function api(method,id,body) {
   const r=await fetch('/api/listings'+(id?'/'+id:''),{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   const data=await r.json(); if(!r.ok) throw Error(data.error || 'Có lỗi xảy ra.'); return data;
 }
-async function refresh() { items=await api('GET'); render(); }
+const signedUrlCache=new Map();
+function reuseSignedUrls(rows) {
+  return rows.map(row=>{
+    if(!Array.isArray(row.imageRefs)||!Array.isArray(row.images)) return row;
+    const images=row.images.map((url,i)=>{
+      const ref=row.imageRefs[i];
+      if(!ref) return url;
+      if(signedUrlCache.has(ref)) return signedUrlCache.get(ref);
+      if(url) signedUrlCache.set(ref,url);
+      return url;
+    });
+    return {...row,images};
+  });
+}
+async function refresh() { items=reuseSignedUrls(await api('GET')); render(); }
 async function saveSettings() {
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});
   if(!r.ok)throw Error('Không lưu được cài đặt.');
@@ -145,12 +159,17 @@ function maskPhone(phone) {
   const s=String(phone||'').trim();
   return s.length>5 ? s.slice(0,2)+'x'.repeat(s.length-5)+s.slice(-3) : s?'x'.repeat(s.length):'Chưa nhập';
 }
+const phoneIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
 function renderOwnerPhones() {
-  $('#owner-phones').innerHTML=ownerPhones.map((p,i)=>'<div class="owner-phone-row">'+
-    (p.visible?'<input type="tel" data-phone="'+i+'" aria-label="SĐT chủ nhà '+(i+1)+'" value="'+esc(p.number)+'" placeholder="Nhập số điện thoại">':'<strong>SĐT: '+esc(maskPhone(p.number))+'</strong>')+
-    '<button type="button" class="icon-btn '+(p.visible?'revealed':'')+'" data-eye="'+i+'" aria-label="Hiện hoặc ẩn số '+(i+1)+'" aria-pressed="'+p.visible+'">'+eye+'</button>'+
-    (p.number?'<a class="call-btn" href="tel:'+esc(p.number.replace(/[^+\d]/g,''))+'">Gọi</a>':'')+
-    (i?'<button type="button" class="mini-btn" data-remove-phone="'+i+'" aria-label="Bỏ số này">×</button>':'')+'</div>').join('');
+  $('#owner-phones').innerHTML=ownerPhones.map((p,i)=>{
+    const clean=digits(p.number);
+    return '<div class="owner-phone-row">'+
+      (p.visible?'<input type="tel" data-phone="'+i+'" aria-label="SĐT chủ nhà '+(i+1)+'" value="'+esc(p.number)+'" placeholder="Nhập số điện thoại">':'<strong>SĐT: '+esc(maskPhone(p.number))+'</strong>')+
+      '<button type="button" class="icon-btn '+(p.visible?'revealed':'')+'" data-eye="'+i+'" aria-label="Hiện hoặc ẩn số '+(i+1)+'" aria-pressed="'+p.visible+'">'+eye+'</button>'+
+      (clean?'<a class="call-btn icon-call" href="tel:'+esc(p.number.replace(/[^+\d]/g,''))+'" aria-label="Gọi" title="Gọi">'+phoneIcon+'</a>':'')+
+      (clean.length>=9&&!clean.startsWith('02')?'<a class="zalo-btn" href="https://zalo.me/'+clean+'" target="_blank" rel="noopener" title="Tìm Zalo">Zalo</a>':'')+
+      (i?'<button type="button" class="mini-btn" data-remove-phone="'+i+'" aria-label="Bỏ số này">×</button>':'')+'</div>';
+  }).join('');
 }
 $('#owner-phones').oninput=e=>{if(e.target.dataset.phone!==undefined)ownerPhones[Number(e.target.dataset.phone)].number=e.target.value;};
 $('#owner-phones').onclick=e=>{
@@ -444,7 +463,7 @@ for(const id of ['search','type','min-price','max-price','range-unit','filter-di
 $('#clear-range').onclick=()=>{$('#min-price').value='';$('#max-price').value='';render();};
 $('#reset-filters').onclick=()=>{
   for(const id of ['search','type','min-price','max-price','filter-direction','filter-view','filter-bedrooms','filter-bathrooms','filter-legal','filter-furnishing','filter-lease',...rangeIds]) $('#'+id).value='';
-  $('#range-unit').value='billion';dealFilter='';$('.price-filter').open=false;render();toast('Đã xoá toàn bộ bộ lọc.');
+  $('#range-unit').value='billion';dealFilter='';render();toast('Đã xoá toàn bộ bộ lọc.');
 };
 refresh().catch(()=>toast('Không tải được giỏ hàng.'));
 fetch('/api/settings').then(r=>r.json()).then(s=>{settings={contact:s.contact||'',groups:s.groups||[]};}).catch(()=>toast('Không tải được cài đặt.'));

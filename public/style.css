@@ -303,10 +303,21 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .upd{margin-top:auto;padding-top:8px}
 .card h3 .tw{display:inline-block;padding:0}
 .card h3 .cd{margin-left:0}
-.card-heading .cd{flex-shrink:0;font-size:13px;font-weight:800;color:#17364f;background:#edf4fb;border:1px solid #d2e2f2;border-radius:8px;padding:4px 9px;white-space:nowrap}
+.card-heading .cd{flex-shrink:0;font-size:16px;font-weight:800;letter-spacing:.2px;color:#17364f;background:#edf4fb;border:1px solid #d2e2f2;border-radius:9px;padding:5px 11px;white-space:nowrap}
 .card-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px;margin-bottom:8px}
 .card-meta .commission-tag{font-size:11px;padding:4px 7px;white-space:nowrap}
 .card-meta .upd{margin:0;padding:0;text-align:right}
+.price-inline{display:flex;align-items:center;gap:6px;flex:0 1 auto;font-size:13px;background:#fff;border:1px solid #cce0ee;border-radius:9px;padding:4px 6px 4px 10px}
+.price-inline b{color:#315b76;white-space:nowrap}
+.price-inline input{width:68px;min-width:0;padding:6px 8px;border:1px solid #d5e4ef;border-radius:7px;font-size:13px}
+.price-inline select{width:auto;min-width:0;padding:6px 6px;border:1px solid #d5e4ef;border-radius:7px;font-size:13px}
+.price-inline #clear-range{padding:5px 8px;font-size:12px;border-radius:7px;line-height:1}
+@media(max-width:700px){.price-inline{width:100%;flex:1 1 100%;flex-wrap:nowrap}.price-inline input{flex:1 1 0;width:0;font-size:15px}.price-inline select{flex:0 0 auto;font-size:13px}}
+.owner-phone-row input[type="tel"]{font-weight:700;font-size:14px;letter-spacing:.4px;color:#17364f}
+.owner-phone-row .call-btn.icon-call{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:9px}
+.owner-phone-row .call-btn.icon-call svg{width:17px;height:17px}
+.owner-phone-row .zalo-btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 10px;border-radius:9px;background:#e6f3ff;border:1px solid #9fd0f5;color:#0068ff;font-size:12px;font-weight:700;text-decoration:none}
+.owner-phone-row .zalo-btn:hover{background:#d4ecff}
 /* Popup mượt mà */
 @keyframes dlg-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes backdrop-in{from{opacity:0}to{opacity:1}}
