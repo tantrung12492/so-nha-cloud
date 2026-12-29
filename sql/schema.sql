@@ -10,3 +10,12 @@ create table if not exists sonha.settings (
   owner_id uuid primary key,
   payload jsonb not null default '{"contact":"","groups":[]}'::jsonb
 );
+create table if not exists sonha.customers (
+  id uuid primary key,
+  owner_id uuid not null,
+  payload jsonb not null
+);
+create table if not exists sonha.leads (
+  key text primary key,
+  payload jsonb not null
+);

@@ -384,8 +384,8 @@ function imageLinks(x) {
   return (x.images||[]).map((p,i)=>'<a download="anh-'+(i+1)+'.jpg" href="'+esc(p)+'"><img alt="Tải ảnh '+(i+1)+'" src="'+esc(p)+'"></a>').join('');
 }
 $('#zalo-contact').oninput=()=>{
-  const text=$('#zalo-text').value.replace(/\nSĐT liên hệ:.*$/,'');
-  $('#zalo-text').value=text+'\nSĐT liên hệ: '+$('#zalo-contact').value.trim();
+  const text=$('#zalo-text').value;
+  if(/\nSĐT liên hệ:.*$/.test(text)) $('#zalo-text').value=text.replace(/\nSĐT liên hệ:.*$/,'\nSĐT liên hệ: '+$('#zalo-contact').value.trim());
 };
 $('#save-contact').onclick=async()=>{
   settings.contact=$('#zalo-contact').value.trim();
@@ -517,7 +517,8 @@ async function kRemove(c){if(!confirm('Bạn có chắc không? Xoá khách '+(c
   try{await kApi('DELETE',c.id);kDlg.close();await kLoad();}catch(err){toast(err.message);}}
 kForm.onsubmit=async e=>{e.preventDefault();if(kSaving)return;kSaving=true;
   const d=Object.fromEntries(new FormData(kForm)),note=d.note.trim();delete d.note;d.source=d.source.trim();
-  const same=customersList.find(c=>c.id!==current?.id&&digits(d.phone)&&[c.phone,c.phone2].map(digits).includes(digits(d.phone)));
+  const inputPhones=[digits(d.phone),digits(d.phone2)].filter(Boolean);
+  const same=customersList.find(c=>c.id!==current?.id&&inputPhones.some(p=>[c.phone,c.phone2].map(digits).includes(p)));
   if(!d.source||same&&!confirm('SĐT này đã có ở khách '+(same.name||'(chưa tên)')+'. Vẫn lưu?')){kSaving=false;if(!d.source)toast('Chọn nguồn khách.');return;}
   d.notes=[...(current?.notes||[]),...(note?[{t:Date.now(),x:note}]:[])];d.createdAt=current?.createdAt;
   try{await kApi(current?'PUT':'POST',current?.id,d);kDlg.close();await kLoad();}catch(err){toast(err.message);}finally{kSaving=false;}};
