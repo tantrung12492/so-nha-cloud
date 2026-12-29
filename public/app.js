@@ -775,11 +775,23 @@ function fbDrawListings() {
 const FB_OPENERS=['','Gửi anh/chị tham khảo căn này ạ:\n','Cập nhật giỏ hàng mới bên em:\n','Có căn đang sẵn giao dịch, chia sẻ cả nhà:\n','Anh/chị quan tâm xem nhanh thông tin nhé:\n'];
 const FB_CLOSERS=['','\nAnh/chị cần xem nhà thực tế nhắn em nhé.','\nInbox hoặc gọi em để nhận thêm hình chi tiết ạ.','\nHỗ trợ xem nhà linh hoạt, cảm ơn cả nhà đã xem tin.','\nChi tiết pháp lý & giá tốt anh/chị liên hệ trực tiếp em nha.'];
 const FB_BULLETS=['• ','- ','▪ '];
+function fbStripVary(raw) {
+  let s=String(raw||'').trim();
+  for(const o of FB_OPENERS) {
+    const t=o.trim();
+    if(t&&s.startsWith(t)) { s=s.slice(t.length).trim(); break; }
+  }
+  for(const c of FB_CLOSERS) {
+    const t=c.trim();
+    if(t&&s.endsWith(t)) { s=s.slice(0,s.length-t.length).trim(); break; }
+  }
+  return s;
+}
 function fbVaryText(raw, seed=Math.floor(Math.random()*999)) {
   const opener=FB_OPENERS[seed%FB_OPENERS.length];
   const closer=FB_CLOSERS[Math.floor(seed/2)%FB_CLOSERS.length];
   const bullet=FB_BULLETS[Math.floor(seed/3)%FB_BULLETS.length];
-  const clean=String(raw||'').trim().split('\n').map(l=>l.replace(/^(?:•|-|▪)\s+/,bullet)).join('\n');
+  const clean=fbStripVary(raw).split('\n').map(l=>l.replace(/^(?:•|-|▪)\s+/,bullet)).join('\n');
   return (opener+clean+closer).trim();
 }
 function fbDrawQueue() {

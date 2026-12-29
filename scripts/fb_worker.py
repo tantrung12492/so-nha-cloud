@@ -43,13 +43,27 @@ CLOSERS = [
 def randomize_text(raw: str) -> str:
     """Add subtle, natural variation without altering core property facts."""
     body = raw.strip()
+    for op in OPENERS:
+        t = op.strip()
+        if t and body.startswith(t):
+            body = body[len(t):].strip()
+            break
+    for cl in CLOSERS:
+        t = cl.strip()
+        if t and body.endswith(t):
+            body = body[:-len(t)].strip()
+            break
     opener = random.choice(OPENERS)
     closer = random.choice(CLOSERS)
     bullet = random.choice(["• ", "- ", "▪ "])
-    body = "\n".join(
-        (bullet + line[2:]) if line.startswith("• ") else line
-        for line in body.splitlines()
-    )
+    lines = []
+    for line in body.splitlines():
+        for old_b in ("• ", "- ", "▪ "):
+            if line.startswith(old_b):
+                line = bullet + line[len(old_b):]
+                break
+        lines.append(line)
+    body = "\n".join(lines)
     return f"{opener}{body}{closer}".strip()
 
 
