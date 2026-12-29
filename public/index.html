@@ -35,7 +35,19 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
-  <section id="data-page" hidden><div class="d-bar"><label class="primary d-btn">＋ Nhập Excel<input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden></label><input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá"><button type="button" class="link-btn" id="d-clear">Xoá hết data</button></div><p id="d-sum"></p><div id="d-list"></div><div id="d-pager"></div></section>
+  <section id="data-page" hidden>
+    <div class="d-bar">
+      <select id="d-import-project" aria-label="Chọn dự án khi nhập Excel"></select>
+      <label class="primary d-btn">＋ Nhập Excel<input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden></label>
+      <label class="secondary d-btn">↻ Cập nhật giá<input type="file" id="d-price-file" accept=".xlsx,.xls,.csv" hidden></label>
+      <input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá">
+      <button type="button" class="link-btn" id="d-clear">Xoá data</button>
+    </div>
+    <div id="d-projects" class="d-projects"></div>
+    <p id="d-sum"></p>
+    <div id="d-list"></div>
+    <div id="d-pager"></div>
+  </section>
     <section id="khach-page" hidden><div class="k-left">
       <div class="k-head"><h2>Quản lý khách hàng</h2><button class="k-gold" id="k-add">+ Thêm khách</button></div>
       <div id="k-sum"></div><input id="k-q" placeholder="Gõ tên, SĐT, nhu cầu, ghi chú…"><div id="k-tabs"></div><div id="k-list"></div>
@@ -57,7 +69,7 @@
     <div class="private-box phone-editor"><div class="owner-heading"><strong>SĐT chủ nhà</strong><button type="button" class="mini-btn" id="add-phone" aria-label="Thêm số điện thoại">＋</button></div>
         <div id="owner-phones"></div><label class="owner-name">Tên chủ nhà<input name="ownerName" placeholder="Tên chủ nhà"></label>
     </div>
-    <details class="paste-box"><summary>Dán tin để điền nhanh</summary><textarea id="paste-text" rows="4" placeholder="Dán nội dung tin..."></textarea><button type="button" class="secondary" id="parse">Điền vào biểu mẫu</button><small>Kiểm tra lại các trường trước khi lưu.</small></details>
+    <details class="paste-box"><summary>Dán tin để điền nhanh</summary><textarea id="paste-text" rows="4" placeholder="Dán nội dung tin..."></textarea><div class="paste-actions"><button type="button" class="secondary" id="parse">Điền vào biểu mẫu</button><button type="button" class="primary" id="parse-ai">✨ Điền bằng AI</button></div><small>Kiểm tra lại các trường trước khi lưu.</small></details>
     <div class="form-grid">
       <label>Loại hình *<select name="type"><option>Chung cư</option><option>Nhà phố</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select></label>
       <label>Giao dịch *<select name="deal"><option>Bán</option><option>Thuê</option></select></label>

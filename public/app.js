@@ -281,14 +281,27 @@ function parseListing(raw,projects,directions){
   out.direction=dir?directions.find(d=>fold(d)===dir[1])||'':'';
   return out;
 }
-$('#parse').onclick=()=>{
-  const raw=$('#paste-text').value.trim().replace(/^["“]|["”]$/g,''); if(!raw)return toast('Chưa có nội dung.');
-  const v=parseListing(raw,projects,directions),set=k=>{if(field(k))field(k).value=v[k]??'';};
+function applyParsed(v,raw) {
+  const set=k=>{if(field(k)&&v[k]!==undefined)field(k).value=v[k]??'';};
   set('type');set('deal');priceUnits();syncForm();
   if(v.type==='Chung cư'){if(v.project){set('project');towerOptions();if(v.tower)set('tower');}set('code');set('aptArea');}
   else for(const k of ['area','actualArea','width','length','structure','address'])set(k);
-  for(const k of ['bedrooms','bathrooms','price','priceUnit','legal','direction'])set(k);
-  field('notes').value=raw;syncForm();markRequired();toast('Đã điền. Kiểm tra lại trước khi lưu.');
+  for(const k of ['bedrooms','bathrooms','price','priceUnit','legal','direction','view','furnishing'])set(k);
+  field('notes').value=raw;syncForm();markRequired();
+}
+$('#parse').onclick=()=>{
+  const raw=$('#paste-text').value.trim().replace(/^["“]|["”]$/g,''); if(!raw)return toast('Chưa có nội dung.');
+  applyParsed(parseListing(raw,projects,directions),raw);toast('Đã điền. Kiểm tra lại trước khi lưu.');
+};
+$('#parse-ai').onclick=async()=>{
+  const raw=$('#paste-text').value.trim(); if(!raw)return toast('Chưa có nội dung.');
+  const btn=$('#parse-ai'); btn.disabled=true; btn.textContent='Đang phân tích...';
+  try {
+    const r=await fetch('/api/parse-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:raw})});
+    const v=await r.json(); if(!r.ok) throw Error(v.error||'Không gọi được AI.');
+    applyParsed(v,raw);toast('AI đã điền xong. Kiểm tra lại trước khi lưu.');
+  } catch(err){toast(err.message);}
+  finally {btn.disabled=false;btn.textContent='✨ Điền bằng AI';}
 };
 $('#image-list').onclick=e=>{if(e.target.dataset.index!==undefined){photos.splice(Number(e.target.dataset.index),1);showPhotos();renderEditorGallery();}};
 async function resize(file) {
@@ -601,30 +614,84 @@ const unitCode=v=>{const m=/^([A-Z]{1,3})[\s._-]*(\d{2})[\s._-]*(\d{2}[A-Z]?)$/i
 // Một ô nhiều số: tách ra, mỗi số một nút gọi và Zalo (số bàn 02 không có Zalo)
 const phoneLinks=text=>String(text).split(/[;,\/\n]+/).map(part=>{const p=part.replace(/\(.*?\)/g,'').replace(/\D/g,'');if(p.length<9)return '';
   return '<span class="d-phone"><a href="tel:'+p+'">📞 '+esc(part.trim())+'</a>'+(p.startsWith('02')?'':'<a href="https://zalo.me/'+p+'" target="_blank" rel="noopener">Zalo</a>')+'</span>';}).join('');
-let leads=[], dPage=0;
-function dDraw(){const q=norm($('#d-q').value),list=leads.filter(r=>norm(Object.values(r).join(' ')).includes(q));
-  const size=matchMedia('(max-width:700px)').matches?10:50, pages=Math.max(1,Math.ceil(list.length/size));
+let leads=[], dPage=0, dProject='';
+const dProjOpts=()=>[...new Set([...Object.keys(projects),...leads.map(r=>r.project).filter(Boolean)])];
+function dDrawProjects() {
+  const sel=$('#d-import-project'), cur=sel.value;
+  sel.innerHTML='<option value="">Chọn dự án / khu</option>'+dProjOpts().map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');
+  if(cur) sel.value=cur;
+  const counts=new Map();
+  for(const r of leads) if(r.project) counts.set(r.project,(counts.get(r.project)||0)+1);
+  const list=[...counts.keys()].sort();
+  $('#d-projects').innerHTML=list.length?['',...list].map(p=>'<button type="button" class="d-chip'+(dProject===p?' on':'')+'" data-dp="'+esc(p)+'">'+(p?esc(p)+' ('+counts.get(p)+')':'Tất cả ('+leads.length+')')+'</button>').join(''):'';
+}
+function dDraw(){
+  dDrawProjects();
+  const q=norm($('#d-q').value);
+  const list=leads.filter(r=>(!dProject||r.project===dProject)&&norm(Object.values(r).join(' ')).includes(q));
+  const isMobile=matchMedia('(max-width:700px)').matches;
+  const size=isMobile?10:50, pages=Math.max(1,Math.ceil(list.length/size));
   dPage=Math.min(Math.max(dPage,0),pages-1);
-  $('#d-sum').textContent=list.length+' / '+leads.length+' dòng';
+  $('#d-sum').textContent=list.length+' / '+leads.length+' dòng'+(dProject?' · '+dProject:'');
+  $('#d-clear').textContent=dProject?'Xoá '+dProject:'Xoá hết data';
   $('#d-pager').innerHTML=pages>1?'<button type="button" data-p="0">«</button><button type="button" data-p="'+(dPage-1)+'">‹ Trước</button><select aria-label="Chọn trang">'+Array.from({length:pages},(_,i)=>'<option value="'+i+'"'+(i===dPage?' selected':'')+'>Trang '+(i+1)+'/'+pages+'</option>').join('')+'</select><button type="button" data-p="'+(dPage+1)+'">Sau ›</button><button type="button" data-p="'+(pages-1)+'">»</button>':'';
-  $('#d-list').innerHTML=list.slice(dPage*size,(dPage+1)*size).map(r=>'<div class="d-row"><div><span class="code">'+esc(r.code||'—')+'</span><br><b>'+esc(r.name||'(chưa tên)')+'</b>'+(r.price?'<br>'+esc(r.price):'')+'</div><div class="d-phones">'+phoneLinks(r.phone)+'</div></div>').join('')||'<p>Chưa có dữ liệu.</p>';}
-async function dCall(method,data){const r=await fetch('/api/data',{method,headers:{'Content-Type':'application/json'},body:data&&JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}
+  const slice=list.slice(dPage*size,(dPage+1)*size);
+  if(!slice.length) { $('#d-list').innerHTML='<p>Chưa có dữ liệu.</p>'; return; }
+  if(isMobile) {
+    $('#d-list').innerHTML=slice.map(r=>'<div class="d-row"><div><span class="code">'+esc(r.code||'—')+'</span>'+(r.project?' <span class="d-proj-tag">'+esc(r.project)+'</span>':'')+'<br><b>'+esc(r.name||'(chưa tên)')+'</b>'+(r.price?'<br><span class="d-price">'+esc(r.price)+'</span>':'')+'</div><div class="d-phones">'+phoneLinks(r.phone)+'</div></div>').join('');
+  } else {
+    $('#d-list').innerHTML='<div class="d-table-wrap"><table class="d-table"><thead><tr><th>Mã căn</th><th>Tên</th><th>Giá</th><th>SĐT / Zalo</th></tr></thead><tbody>'+
+      slice.map(r=>'<tr><td><span class="code">'+esc(r.code||'—')+'</span>'+(r.project?'<br><span class="d-proj-tag">'+esc(r.project)+'</span>':'')+'</td><td><b>'+esc(r.name||'(chưa tên)')+'</b></td><td class="d-price">'+esc(r.price||'—')+'</td><td><div class="d-phones">'+phoneLinks(r.phone)+'</div></td></tr>').join('')+
+      '</tbody></table></div>';
+  }
+}
+async function dCall(method,data,query=''){const r=await fetch('/api/data'+query,{method,headers:{'Content-Type':'application/json'},body:data&&JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error);return v;}
 const dLoad=()=>dCall('GET').then(v=>{leads=v;dDraw();}).catch(e=>toast(e.message));
 const loadScript=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>fail(Error('Không tải được bộ đọc Excel.'));document.head.append(s);});
+async function readExcelRows(file) {
+  if(!window.XLSX)await loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+  const book=XLSX.read(await file.arrayBuffer());
+  return XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{header:1,defval:'',raw:false});
+}
 $('#d-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;
-  try{toast('Đang đọc file...');if(!window.XLSX)await loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
-    const book=XLSX.read(await file.arrayBuffer()),rows=XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{header:1,defval:'',raw:false});
+  try{
+    toast('Đang đọc file...');
+    const rows=await readExcelRows(file);
     const keys={name:/ten|name|chu nha|chu can|khach/,phone:/sdt|dien thoai|phone|so dt/,code:/ma can|unit|can ho|ma so|^ma$|code/,price:/gia|price/};
     const head=rows.findIndex(r=>r.some(c=>keys.phone.test(norm(String(c)))));
     if(head<0)throw Error('Không thấy cột SĐT trong file.');
     const titles=rows[head].map(c=>norm(String(c)));
     const at=Object.fromEntries(Object.entries(keys).map(([k,re])=>[k,titles.findIndex(t=>re.test(t))]));
-    const data=rows.slice(head+1).map(r=>{const o=Object.fromEntries(Object.entries(at).map(([k,i])=>[k,String(i<0?'':r[i]).trim()]));if(/^[35789]\d{8}$/.test(o.phone))o.phone='0'+o.phone;o.code=unitCode(o.code);return o;}).filter(o=>o.phone||o.code);
-    const out=await dCall('POST',{rows:data});toast('Đã nhập '+out.count+' dòng.');await dLoad();}catch(err){toast(err.message);}
+    const project=$('#d-import-project').value;
+    const data=rows.slice(head+1).map(r=>{const o=Object.fromEntries(Object.entries(at).map(([k,i])=>[k,String(i<0?'':r[i]).trim()]));if(/^[35789]\d{8}$/.test(o.phone))o.phone='0'+o.phone;o.code=unitCode(o.code);o.project=project;return o;}).filter(o=>o.phone||o.code);
+    const out=await dCall('POST',{project,rows:data});
+    if(project) dProject=project;
+    toast('Đã nhập '+out.count+' dòng'+(project?' vào '+project:'')+'.');await dLoad();
+  }catch(err){toast(err.message);}
   e.target.value='';};
+$('#d-price-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;
+  try{
+    toast('Đang đọc file giá...');
+    const rows=await readExcelRows(file);
+    const keys={code:/ma can|unit|can ho|ma so|^ma$|code/,price:/gia|price/};
+    const head=rows.findIndex(r=>r.some(c=>keys.code.test(norm(String(c))))&&r.some(c=>keys.price.test(norm(String(c)))));
+    if(head<0)throw Error('File giá cần cột Mã căn và cột Giá.');
+    const titles=rows[head].map(c=>norm(String(c)));
+    const atCode=titles.findIndex(t=>keys.code.test(t)), atPrice=titles.findIndex(t=>keys.price.test(t));
+    const project=$('#d-import-project').value||dProject;
+    const data=rows.slice(head+1).map(r=>({code:unitCode(String(r[atCode]||'')),price:String(r[atPrice]||'').trim(),project})).filter(o=>o.code&&o.price);
+    const out=await dCall('POST',{mode:'prices',project,rows:data});
+    toast('Đã cập nhật giá cho '+out.updated+' dòng.');await dLoad();
+  }catch(err){toast(err.message);}
+  e.target.value='';};
+$('#d-projects').onclick=e=>{const b=e.target.closest('[data-dp]');if(b){dProject=b.dataset.dp;dPage=0;dDraw();}};
 $('#d-q').oninput=()=>{dPage=0;dDraw();};
 const dGo=n=>{dPage=n;dDraw();$('#data-page').scrollIntoView();};
 $('#d-pager').onclick=e=>{const b=e.target.closest('[data-p]');if(b)dGo(Number(b.dataset.p));};
 $('#d-pager').onchange=e=>dGo(Number(e.target.value));
-$('#d-clear').onclick=async()=>{if(!confirm('Xoá TOÀN BỘ data thô của cả nhóm?'))return;try{await dCall('DELETE');await dLoad();}catch(err){toast(err.message);}};
+$('#d-clear').onclick=async()=>{
+  const msg=dProject?'Xoá toàn bộ data của dự án '+dProject+'?':'Xoá TOÀN BỘ data thô của cả nhóm?';
+  if(!confirm(msg))return;
+  try{await dCall('DELETE',null,dProject?'?project='+encodeURIComponent(dProject):'');if(dProject)dProject='';await dLoad();}catch(err){toast(err.message);}
+};
 $('#data-tab').onclick=()=>page('data');
