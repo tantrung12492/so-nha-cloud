@@ -73,6 +73,16 @@ function rangeValue(x,unit) {
   if(u==='usd') return null;
   return Number(x.price)*(u==='billion'?1000:1)/(unit==='billion'?1000:1);
 }
+// Số tiêu chí đang lọc, hiện trên nút lọc để khỏi quên
+function filterBadge() {
+  const n=[...document.querySelectorAll('.filter-toolbar input, .filter-toolbar select, #type')].filter(e=>e.id!=='range-unit'&&e.value).length;
+  $('#filter-count').textContent=n;$('#filter-count').hidden=!n;
+}
+$('#filter-toggle').onclick=()=>{
+  const open=$('.filter-toolbar').classList.toggle('open');
+  $('#filter-toggle').closest('.filters').classList.toggle('open',open);
+  $('#filter-toggle').setAttribute('aria-expanded',open);
+};
 function render() {
   for(const [id,key,label] of [['filter-bedrooms','bedrooms','Phòng ngủ'],['filter-bathrooms','bathrooms','WC']]) {
     const el=$('#'+id), previous=el.value;
@@ -94,6 +104,7 @@ function render() {
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
   $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3><span class="commission-tag">'+esc(commissionLabel(x))+'</span></div>'+(x.type==='Chung cư'&&x.project?'<div class="project-line"><span class="project-tag '+(projectColors[x.project]||'')+'">'+esc(x.project)+'</span></div>':'')+'<div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
+  filterBadge();
 }
 function options(select,values,placeholder) {
   select.innerHTML=(placeholder?'<option value="">'+esc(placeholder)+'</option>':'')+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
