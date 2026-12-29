@@ -7,11 +7,11 @@ button{border:0}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #a8baff;outline-offset:2px}
 .topbar{background:#fff;border-bottom:1px solid var(--line)}
 .top-inner,.container{max-width:1240px;margin:auto;padding:0 36px}
-.top-inner{height:76px;display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:#192640;font-size:23px;font-weight:750;letter-spacing:-1px}
-.brand-icon{width:43px;height:43px;background:linear-gradient(135deg,#3479ed,#7754df);border-radius:13px;display:grid;place-items:center;box-shadow:0 4px 12px #4262de35}
-.brand-icon svg{width:30px}
-.brand small{display:block;font-size:8px;letter-spacing:1.6px;color:#728098;font-weight:700;margin-top:2px}
+.top-inner{height:84px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:13px;text-decoration:none;color:#123859;font-size:28px;font-weight:850;letter-spacing:-1px}
+.brand-icon{width:50px;height:50px;background:linear-gradient(135deg,#3479ed,#7754df);border-radius:15px;display:grid;place-items:center;box-shadow:0 6px 18px #087bb84d}
+.brand-icon svg{width:34px}
+.brand small{display:block;font-size:9.5px;letter-spacing:2px;color:#38779c;font-weight:750;margin-top:2px}
 .container{padding-top:28px;padding-bottom:60px}
 .eyebrow{font-size:11px;font-weight:750;letter-spacing:1.8px;color:#485fc0;display:flex;align-items:center;gap:7px}
 .primary,.secondary{border-radius:11px;padding:11px 17px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -117,9 +117,10 @@ dialog{padding:16px}
 .draft-panel textarea{width:100%}
 #delete-dialog{width:min(420px,calc(100% - 24px))}
 @media(max-width:560px){.tabs button{padding:7px 8px;font-size:12px}
-.brand{font-size:19px}
-.brand small{font-size:6px}
-.brand-icon{width:35px;height:35px}
+.brand{font-size:22px}
+.brand small{font-size:7.5px;letter-spacing:1.4px}
+.brand-icon{width:42px;height:42px;border-radius:12px}
+.brand-icon svg{width:28px}
 .filters .segments{flex:1}
 .segments button{flex:1}
 .detail-gallery img,.detail-art{height:170px}

@@ -261,8 +261,10 @@ function parseListing(raw,projects,directions){
     const label=flat.findIndex(l=>/ket cau[^:]*:/.test(l));
     const floors=label>=0?after(lines[label]):(text.match(/(?:\d+\s*)?(?<![\p{L}])(?:hầm|trệt|lửng)[^.;\n]*?(?=[.;\n]|,?\s*(?:giá|hướng|sổ)|$)/iu)||[''])[0];
     out.structure=floors.replace(/,?\s*\d+\s*(?:PN|WC|phòng ngủ|toilet)(?![\p{L}])/giu,'').replace(/^[,\s]+|[,\s.]+$/g,'');
-    let a=flat.findIndex(l=>/dia chi|vi tri|\bdc\s*:/.test(l));
-    if(a>=0)out.address=after(lines[a]);
+    let a=flat.findIndex(l=>/(?:dia chi|\bdc)\s*[:=]/.test(l));
+    if(a<0)a=flat.findIndex(l=>/\bvi tri\s*[:=]/.test(l));
+    if(a<0)a=flat.findIndex(l=>/\bdia chi\b/.test(l)&&!/dep|dac dia|trung tam/.test(l));
+    if(a>=0)out.address=/:/.test(lines[a])?after(lines[a]):lines[a].replace(/^\s*(?:\d{1,2}[.)]\s+|[-•*+]\s*)/,'').trim();
     else{a=flat.findIndex(l=>/\bduong\b|\bhem\b|mat tien/.test(l)&&!/gia|dien tich/.test(l));const line=a<0?(text.match(/(?:\d[\d/]*\s+)?(?<![\p{L}])(?:đường|hẻm|mặt tiền)\s[^,.;\n]*/iu)||[''])[0].trim():lines[a].replace(/^\s*(?:\d{1,2}[.)]\s+|[-•*+]\s*)/,'').trim();
       // Tin viết một dòng dài thì chỉ lấy đoạn tên đường
       out.address=line.length<=80?line:(line.match(/(?:\d[\d/]*\s+)?(?:đường|hẻm|mặt tiền)\s[^,.;]*/iu)||[''])[0].trim();}

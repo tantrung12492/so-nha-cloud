@@ -74,7 +74,7 @@
       button.onclick=()=>{remember(null);location.reload();};
       const change=document.createElement('button');change.textContent='Đổi mật khẩu';
       change.style.cssText=button.style.cssText;change.style.color='#0877b8';change.onclick=()=>passwordBox(false);
-      const clean=document.querySelector('#clean-photos');clean.textContent='🧹 Dọn ảnh';clean.style.cssText='margin:0 auto 0 0';
+      const clean=document.querySelector('#clean-photos');clean.textContent='🧹 Dọn ảnh';clean.style.cssText='margin:0';
       bar.style.flexWrap='wrap';bar.append(clean,hello,change,button);document.querySelector('.topbar').prepend(bar);
     }
   }
