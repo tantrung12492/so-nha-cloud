@@ -128,12 +128,13 @@ def post_to_group(page, group_url: str, text: str, image_files: list, dry_run: b
         return
 
     print("  -> Đang mở ô soạn bài...")
-    composer = page.locator('[role="button"]:has-text("Bạn viết gì đi"), [role="button"]:has-text("Write something")')
+    composer = page.locator('[role="button"]:has-text("Bạn viết gì đi"), [role="button"]:has-text("Write something"), [role="button"]:has-text("Tạo bài viết"), [role="button"]:has-text("Create post")')
     composer.first.click(timeout=20000)
-    page.wait_for_timeout(random.randint(1500, 2500))
+    page.wait_for_timeout(random.randint(1800, 3000))
 
-    dialog = page.get_by_role("dialog").last
-    textbox = dialog.get_by_role("textbox").first
+    dialog = page.locator('[role="dialog"]').filter(has=page.locator('[contenteditable="true"]')).last
+    textbox = dialog.locator('[contenteditable="true"][role="textbox"], [contenteditable="true"]').first
+    textbox.wait_for(state="visible", timeout=15000)
     textbox.click(timeout=10000)
     print("  -> Đang gõ nội dung...")
     for chunk in text.split("\n"):
@@ -146,7 +147,7 @@ def post_to_group(page, group_url: str, text: str, image_files: list, dry_run: b
         file_input = dialog.locator('input[type="file"][accept*="image"]')
         if file_input.count() == 0:
             # Click Photo/Video button inside dialog to mount file input
-            pic_btn = dialog.locator('[aria-label*="Ảnh/video"], [aria-label*="Photo/video"]')
+            pic_btn = dialog.locator('[aria-label*="Ảnh/video"], [aria-label*="Photo/video"], [aria-label*="Ảnh"]')
             if pic_btn.count() > 0:
                 pic_btn.first.click(timeout=10000)
                 page.wait_for_timeout(1200)
@@ -158,8 +159,8 @@ def post_to_group(page, group_url: str, text: str, image_files: list, dry_run: b
             print("  (Không tìm thấy ô chọn ảnh trong hộp thoại FB, sẽ đăng chỉ chữ)", file=sys.stderr)
 
     print("  -> Đang bấm Đăng...")
-    post_btn = dialog.locator('[role="button"][aria-label="Đăng"], [role="button"][aria-label="Post"], button:has-text("Đăng"), button:has-text("Post")')
-    post_btn.first.click(timeout=15000)
+    post_btn = dialog.locator('[role="button"][aria-label="Đăng"], [role="button"][aria-label="Post"], [role="button"]:has-text("Đăng"), button:has-text("Đăng"), button:has-text("Post")')
+    post_btn.last.click(timeout=15000)
     page.wait_for_timeout(random.randint(4000, 7000))
 
 
@@ -225,6 +226,7 @@ def main() -> int:
                 raw_text = p.get("text", "")
                 varied = randomize_text(raw_text) if use_random else raw_text
                 print(f"[{idx}/{len(pending)}] Đang xử lý: {p.get('groupName') or group_url}")
+                posted_ok = False
                 try:
                     # Tải ảnh vào thư mục tạm, thoát khối `with` là tự xoá sạch khỏi máy
                     with tempfile.TemporaryDirectory(prefix="sonha-fb-img-") as img_dir:
@@ -233,6 +235,7 @@ def main() -> int:
                             print(f"  -> Đã tải {len(image_files)} ảnh tạm (sẽ tự xoá sau khi đăng).")
                         post_to_group(page, group_url, varied, image_files, dry_run=False)
                     api_call(base_url, f"/api/fb-queue/{item_id}", "PUT", {"status": "done"}, token)
+                    posted_ok = True
                     print("  -> Thành công (đã xoá ảnh tạm).")
                 except Exception as exc:  # noqa: BLE001
                     api_call(
@@ -245,9 +248,13 @@ def main() -> int:
                     print(f"  -> Lỗi: {exc}", file=sys.stderr)
 
                 if idx < len(pending):
-                    wait_s = random.randint(min_delay, max_delay)
-                    print(f"  Nghỉ {wait_s}s (~{wait_s/60:.1f} phút) cho tự nhiên...")
-                    time.sleep(wait_s)
+                    if posted_ok:
+                        wait_s = random.randint(min_delay, max_delay)
+                        print(f"  Nghỉ {wait_s}s (~{wait_s/60:.1f} phút) cho tự nhiên...")
+                        time.sleep(wait_s)
+                    else:
+                        print("  (Bài vừa rồi lỗi nên chuyển nhanh sau 5s...)")
+                        time.sleep(5)
         finally:
             context.close()
 
