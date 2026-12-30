@@ -444,3 +444,4 @@ dialog[open]::backdrop{animation:backdrop-in .2s ease}
 #map-box.full #map{height:100%;border-radius:0}
 #map-full{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:500;background:#fff;color:#123;border:1px solid #0003;border-radius:10px;padding:8px 12px;box-shadow:0 2px 6px #0004}
 .phone-row{flex-wrap:wrap}.phone-row .zalo-btn{padding:9px 14px;border-radius:9px;background:#e6f3ff;color:#0068ff;font-weight:700;text-decoration:none}
+#map-me{position:absolute;right:10px;bottom:calc(30px + env(safe-area-inset-bottom,0px));z-index:500;background:#fff;color:#123;border:1px solid #0003;border-radius:10px;padding:8px 12px;box-shadow:0 2px 6px #0004}

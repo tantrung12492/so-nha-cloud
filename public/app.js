@@ -745,6 +745,7 @@ async function showMap() {
     map=L.map('map').setView([10.78,106.72],12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
     pins=L.layerGroup().addTo(map);
+    map.attributionControl.setPrefix(false); // bỏ chữ Leaflet, vẫn giữ ghi công OpenStreetMap
     // Zoom gần mới hiện thêm ngang × dài
     const near=()=>$('#map').classList.toggle('near',map.getZoom()>=15);
     map.on('zoomend',near);near();
@@ -763,6 +764,18 @@ async function showMap() {
   $('#map-sum').textContent=placed.length+' căn trên bản đồ'+(active.length>placed.length?' · '+(active.length-placed.length)+' căn chưa có vị trí':'');
 }
 $('#map-tab').onclick=()=>page('map');
+let me;
+$('#map-me').onclick=()=>{
+  if(!map) return;
+  if(!navigator.geolocation) return alert('Máy này không hỗ trợ định vị.');
+  toast('Đang lấy vị trí...');
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+    const at=[coords.latitude,coords.longitude];
+    me?.remove();
+    me=L.layerGroup([L.circle(at,{radius:coords.accuracy,weight:1}),L.circleMarker(at,{radius:8,color:'#fff',weight:3,fillColor:'#d93025',fillOpacity:1})]).addTo(map);
+    map.setView(at,16);
+  },err=>alert(err.code===1?'Chưa cho phép định vị. Bật quyền Vị trí cho trình duyệt rồi thử lại.':'Không lấy được vị trí, thử lại.'),{enableHighAccuracy:true,timeout:10000});
+};
 $('#map-full').onclick=()=>{
   const full=$('#map-box').classList.toggle('full');
   $('#map-full').textContent=full?'✕ Thu nhỏ':'⛶ Toàn màn hình';
