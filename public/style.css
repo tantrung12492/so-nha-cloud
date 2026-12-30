@@ -452,3 +452,24 @@ dialog[open]::backdrop{animation:backdrop-in .2s ease}
 @media(max-width:600px){.top-inner{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.top-inner .tabs{flex-wrap:nowrap;width:100%}.top-inner .tabs button{flex:1;white-space:nowrap}
 #map{height:calc(100dvh - 260px)}}
 #detail .dialog-actions{position:sticky;bottom:-16px;margin:14px -16px -16px;padding:12px 16px;background:#fff;border-top:1px solid #0001}
+/* Bộ lọc trên bản đồ: laptop là bảng bên phải, điện thoại là bảng kéo từ dưới */
+#map-filter-btn{position:absolute;left:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:500;background:#fff;color:#123;border:1px solid #0003;border-radius:10px;padding:10px 16px;font-weight:700;box-shadow:0 2px 6px #0004}
+#map-filter{position:absolute;top:0;right:0;bottom:0;width:360px;z-index:600;display:flex;flex-direction:column;gap:8px;background:#fff;padding:12px;box-shadow:0 0 18px #0004;border-radius:14px}
+#map-filter[hidden]{display:none}
+#map-filter-body{flex:1;overflow:auto;min-height:0}
+#map-filter .filters{margin:0 0 10px}
+#map-filter .filters.filters #type,#map-filter .filters.filters #reset-filters{display:block;flex:1 1 100%}
+#map-filter #filter-toggle{display:none}
+#map-filter .extra-filters.extra-filters{display:flex;flex-wrap:wrap;margin:0}
+#map-filter .filter-toolbar>select,#map-filter .filter-toolbar>input{flex:1 1 130px;width:auto}
+#map-filter .price-inline{width:100%;flex:1 1 100%;flex-wrap:wrap}
+#map-filter .range-pair{width:100%}
+#map-filter .range-pair input{flex:1;width:0}
+@media(max-width:700px){#map-filter{top:auto;left:0;width:auto;max-height:75%;border-radius:16px 16px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+/* Giá, DT, Ngang, Dài lên đầu bảng lọc */
+#map-filter-body{display:flex;flex-direction:column;gap:10px}
+#map-filter-body>*{flex-shrink:0}
+#map-filter .extra-filters{order:-1}
+#map-filter .price-inline{order:-2}
+#map-filter .ranges{order:-1}
+@media(max-width:700px){#map-filter{max-height:85%}}

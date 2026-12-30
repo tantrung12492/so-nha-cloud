@@ -28,7 +28,7 @@ function reuseSignedUrls(rows) {
     return {...row,images};
   });
 }
-async function refresh() { items=reuseSignedUrls(await api('GET')); render(); if(!$('#map-page').hidden) await showMap(); }
+async function refresh() { items=reuseSignedUrls(await api('GET')); render(); }
 async function saveSettings() {
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});
   if(!r.ok)throw Error('Không lưu được cài đặt.');
@@ -72,6 +72,8 @@ function rangeValue(x,unit) {
 // Số tiêu chí đang lọc, hiện trên nút lọc để khỏi quên
 function filterBadge() {
   const n=[...document.querySelectorAll('.filter-toolbar input, .filter-toolbar select, #type')].filter(e=>e.id!=='range-unit'&&e.value).length;
+  const all=n+(dealFilter?1:0)+($('#search').value?1:0);
+  $('#map-filter-btn').textContent=all?'Lọc ('+all+')':'Lọc';
   $('#filter-count').textContent=n;$('#filter-count').hidden=!n;
 }
 $('#filter-toggle').onclick=()=>{
@@ -102,6 +104,7 @@ function render() {
   $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
   filterBadge();
+  if(!$('#map-page').hidden) showMap().catch(err=>toast(err.message));
 }
 function options(select,values,placeholder) {
   select.innerHTML=(placeholder?'<option value="">'+esc(placeholder)+'</option>':'')+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
@@ -339,6 +342,7 @@ function page(name) {
   for(const p of ['inventory','map','khach','fb']) $('#'+p+'-tab').classList.toggle('active',name===p);
   document.body.classList.toggle('khach',name==='khach');
   if(name!=='map') stopWatch();
+  placeFilters(name==='map');
   if(name==='fb') fbLoad();
   if(name==='map') showMap().catch(err=>toast(err.message));
   if(name==='khach') kLoad(); else if($('#k-dlg').open) $('#k-dlg').close();
@@ -758,7 +762,7 @@ async function showMap() {
     box.querySelector('.share').onclick=()=>shareLocation(x);
     L.marker([x.lat,x.lng],{icon}).bindPopup(box).addTo(pins);
   }
-  if(placed.length) map.fitBounds(placed.map(x=>[x.lat,x.lng]),{padding:[40,40],maxZoom:16});
+  if(placed.length && watchId===null) map.fitBounds(placed.map(x=>[x.lat,x.lng]),{padding:[40,40],maxZoom:16});
   $('#map-sum').textContent=placed.length+' căn trên bản đồ'+(active.length>placed.length?' · '+(active.length-placed.length)+' căn chưa có vị trí':'');
 }
 $('#map-tab').onclick=()=>page('map');
@@ -789,6 +793,15 @@ $('#map-me').onclick=()=>{
     else toast('Đang mất tín hiệu vị trí...');
   },{enableHighAccuracy:true,timeout:15000});
 };
+// Dùng chung bộ lọc với Giỏ hàng: dời qua bản đồ, rời tab thì trả về chỗ cũ
+const filterBars=[$('.filters'),$('.extra-filters')];
+function placeFilters(onMap) {
+  $('#map-filter').hidden=true;
+  if(onMap) $('#map-filter-body').append(...filterBars);
+  else $('#cards').before(...filterBars);
+}
+$('#map-filter-btn').onclick=()=>$('#map-filter').hidden=!$('#map-filter').hidden;
+$('#map-filter-done').onclick=()=>$('#map-filter').hidden=true;
 $('#map-full').onclick=()=>{
   const full=$('#map-box').classList.toggle('full');
   $('#map-full').textContent=full?'✕ Thu nhỏ':'⛶ Toàn màn hình';
