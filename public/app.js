@@ -101,7 +101,6 @@ function render() {
     if(min||max) { const v=rangeValue(x,unit); if(v===null || min&&v<num(min) || max&&v>num(max)) return false; } return true;
   });
   shown=filtered;
-  $('#count').textContent=filtered.length+' sản phẩm';
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
   $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
@@ -828,16 +827,21 @@ $('#map-q').onkeydown=async e=>{
   e.preventDefault();box.hidden=false;box.textContent='Đang tìm...';
   const b=map.getBounds();
   try {
-    const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=vn&accept-language=vi&viewbox='+[b.getWest(),b.getNorth(),b.getEast(),b.getSouth()].join(',')+'&q='+encodeURIComponent(q));
+    const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&dedupe=0&polygon_geojson=1&countrycodes=vn&accept-language=vi&viewbox='+[b.getWest(),b.getNorth(),b.getEast(),b.getSouth()].join(',')+'&q='+encodeURIComponent(q));
     if(!res.ok) throw Error();
     const list=await res.json();
     box.textContent=list.length?'':'Không thấy. Thử gõ thêm phường, quận.';
-    for(const r of list) {
+    const near=(a,c)=>a.name===c.name && Math.abs(a.lat-c.lat)<.03 && Math.abs(a.lon-c.lon)<.03;
+    for(const r of list.filter((r,i)=>list.findIndex(o=>o.display_name===r.display_name)===i).slice(0,6)) {
       const btn=document.createElement('button');btn.type='button';btn.textContent=r.display_name;
       btn.onclick=()=>{
-        const at=[Number(r.lat),Number(r.lon)];
-        found?.remove();found=L.circleMarker(at,{radius:10,color:'#d93025',weight:3}).addTo(map);
-        map.setView(at,16);box.hidden=true;$('#map-q').blur();
+        found?.remove();
+        found=L.geoJSON(list.filter(o=>o===r||near(o,r)).map(o=>({type:'Feature',geometry:o.geojson||{type:'Point',coordinates:[Number(o.lon),Number(o.lat)]}})),{
+          style:{color:'#ff2d55',weight:9,opacity:.65,fillOpacity:.15},
+          pointToLayer:(_,at)=>L.circleMarker(at,{radius:18,color:'#ff2d55',weight:5,fillOpacity:.25}),
+        }).addTo(map);
+        map.fitBounds(found.getBounds(),{maxZoom:17,padding:[40,40]});
+        box.hidden=true;$('#map-q').blur();
       };
       box.append(btn);
     }
