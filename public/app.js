@@ -316,22 +316,20 @@ function detail(x) {
   rows.push(['Phòng ngủ',x.bedrooms],['WC',x.bathrooms]);
   if(x.deal==='Bán') rows.push(['Pháp lý',x.legal],['HĐT',x.hasLease==='yes'?leaseLabel(x):'Không có HĐT']);
   rows.push(['Nội thất',x.furnishing],['Hướng',x.direction],['Phí',commissionLabel(x)]);
-  const phone=String(x.ownerPhone||''), last=phone.slice(-3);
+  const phones=(x.ownerPhones?.length?x.ownerPhones:[x.ownerPhone]).map(p=>String(p||'').trim()).filter(Boolean);
   const gallery=x.images?.length?'<div class="detail-gallery">'+x.images.map(p=>'<img src="'+esc(p)+'" alt="Ảnh sản phẩm">').join('')+'</div>':'<div class="detail-art">'+art(x)+'</div>';
   $('#detail-body').innerHTML=gallery+'<div class="detail-grid">'+rows.filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div>'+
-    '<div class="private-box"><small>SĐT chủ nhà · nội bộ</small><div class="phone-row"><strong id="phone-mask">'+(phone?'***'+esc(last):'Chưa nhập')+'</strong>'+(phone?'<button id="hold-eye" class="icon-btn" aria-label="Giữ để xem số điện thoại" title="Giữ để xem">'+eye+'</button><a class="call-btn" href="tel:'+esc(phone.replace(/[^+\d]/g,''))+'">Gọi</a>':'')+'</div>'+(phone?'<small>Giữ biểu tượng mắt để xem số.</small>':'')+'</div>'+
+    '<div class="private-box"><small>SĐT chủ nhà · nội bộ</small>'+(phones.length?phones.map((p,n)=>{
+      const clean=p.replace(/\D/g,'');
+      return '<div class="phone-row"><strong>***'+esc(p.slice(-3))+'</strong><button type="button" class="icon-btn" data-show="'+n+'" title="Hiện / ẩn số" aria-label="Hiện hoặc ẩn số điện thoại">'+eye+'</button><a class="call-btn" href="tel:'+esc(p.replace(/[^+\d]/g,''))+'">Gọi</a>'+
+        (clean.length>=9&&!clean.startsWith('02')?'<a class="zalo-btn" href="https://zalo.me/'+clean+'" target="_blank" rel="noopener">Zalo</a>':'')+'</div>';
+    }).join(''):'<div class="phone-row"><strong>Chưa nhập</strong></div>')+'</div>'+
     (x.notes?'<div class="private-box"><small>Ghi chú</small><p>'+esc(x.notes)+'</p></div>':'');
   if(x.lat!=null) $('#detail-body').insertAdjacentHTML('beforeend','<p><a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">📍 Chỉ đường</a></p>');
-  const eyeBtn=$('#hold-eye');
-  if(eyeBtn) {
-    const reveal=()=>{$('#phone-mask').textContent=phone;eyeBtn.classList.add('revealed');};
-    const hide=()=>{const mask=$('#phone-mask');if(mask)mask.textContent='***'+last;eyeBtn.classList.remove('revealed');};
-    eyeBtn.addEventListener('pointerdown',e=>{e.preventDefault();eyeBtn.setPointerCapture(e.pointerId);reveal();});
-    for(const ev of ['pointerup','pointercancel','lostpointercapture','blur']) eyeBtn.addEventListener(ev,hide);
-    eyeBtn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();reveal();}});
-    eyeBtn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hide();}});
-    $('#detail').addEventListener('close',hide,{once:true});
-  }
+  for(const btn of $('#detail-body').querySelectorAll('[data-show]')) btn.onclick=()=>{
+    const p=phones[Number(btn.dataset.show)], shownNow=btn.classList.toggle('revealed');
+    btn.previousElementSibling.textContent=shownNow?p:'***'+p.slice(-3);
+  };
   $('#detail').showModal();
 }
 
