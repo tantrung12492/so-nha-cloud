@@ -390,7 +390,7 @@ $('#share-zalo').onclick=async()=>{
   } catch(err){if(err.name!=='AbortError')toast('Không chia sẻ được.');}
 };
 
-$('#close-detail').onclick=()=>$('#detail').close();
+$('#detail-close').onclick=$('#close-detail').onclick=()=>$('#detail').close();
 $('#detail-edit').onclick=()=>{const x=items.find(v=>v.id===selected);$('#detail').close();if(x)openEditor(x);};
 $('#detail-share').onclick=()=>{const x=items.find(v=>v.id===selected);$('#detail').close();if(x)showZalo(x);};
 $('#cards').onclick=e=>{
@@ -747,14 +747,11 @@ async function showMap() {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
     pins=L.layerGroup().addTo(map);
     map.attributionControl.setPrefix(false); // bỏ chữ Leaflet, vẫn giữ ghi công OpenStreetMap
-    // Zoom gần mới hiện thêm ngang × dài
-    const near=()=>$('#map').classList.toggle('near',map.getZoom()>=15);
-    map.on('zoomend',near);near();
   }
   map.invalidateSize();pins.clearLayers();
   const active=shown.filter(x=>x.status!=='Đã giao dịch'), placed=active.filter(x=>x.lat!=null&&x.lng!=null);
   for(const x of placed) {
-    const icon=L.divIcon({className:'',iconSize:[0,0],html:'<span class="pin'+(x.deal==='Thuê'?' rent':'')+'">'+esc(priceLabel(x))+(num(x.width)&&num(x.length)?'<span class="dim"> · '+esc(fmt(x.width)+'×'+fmt(x.length))+'</span>':'')+'</span>'});
+    const icon=L.divIcon({className:'',iconSize:[0,0],html:'<span class="pin'+(x.deal==='Thuê'?' rent':'')+'">'+esc(priceLabel(x))+'</span>'});
     const box=document.createElement('div');
     box.innerHTML='<b>'+esc(title(x))+'</b><br>'+esc(priceLabel(x))+' · '+esc(fmt(x.area))+'m²<br><button type="button" class="mini-btn">Xem căn</button> <button type="button" class="mini-btn share">Share vị trí</button> <a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">Chỉ đường</a>';
     box.querySelector('button').onclick=()=>detail(x);
@@ -771,7 +768,7 @@ function stopWatch() {
   if(watchId===null) return;
   navigator.geolocation.clearWatch(watchId); watchId=null;
   me?.remove(); me=null;
-  $('#map-me').textContent='◎ Vị trí của tao';
+  $('#map-me').classList.remove('on');
 }
 $('#map-me').onclick=()=>{
   if(watchId!==null) return stopWatch();
@@ -779,7 +776,7 @@ $('#map-me').onclick=()=>{
   if(!navigator.geolocation) return alert('Máy này không hỗ trợ định vị.');
   let follow=true, first=true;
   map.once('dragstart',()=>follow=false); // kéo bản đồ thì thôi bám theo
-  $('#map-me').textContent='✕ Tắt định vị';
+  $('#map-me').classList.add('on');
   toast('Đang lấy vị trí...');
   watchId=navigator.geolocation.watchPosition(({coords})=>{
     const at=[coords.latitude,coords.longitude];

@@ -35,7 +35,7 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
-  <section id="map-page" hidden><p id="map-sum" class="muted-text"></p><div id="map-box"><div id="map"></div><button type="button" id="map-full">⛶ Toàn màn hình</button><button type="button" id="map-me">◎ Vị trí của tao</button></div></section>
+  <section id="map-page" hidden><p id="map-sum" class="muted-text"></p><div id="map-box"><div id="map"></div><button type="button" id="map-full">⛶ Toàn màn hình</button><button type="button" id="map-me" aria-label="Bật/tắt định vị">◎</button></div></section>
   <section id="fb-page" hidden>
     <div class="fb-grid">
       <div class="draft-panel">
@@ -75,7 +75,7 @@
       <div id="k-log"></div><label><span id="k-newnote">Ghi chú</span><textarea name="note" rows="4" placeholder="Có thể bỏ trống"></textarea></label>
       <button type="button" id="k-note">💾 Lưu ghi chú</button><div class="k-row"><button type="button" id="k-del">Xoá</button><button class="k-gold" id="k-save">Lưu khách</button></div></form></dialog></section>
   </main>
-  <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-share">Share</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
+  <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-close">Đóng</button><button class="secondary" id="detail-share">Share</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
     <div class="editor-sticky"><div class="dialog-head"><h2 id="editor-title">Thêm sản phẩm</h2><button type="button" class="icon-btn close-btn" id="close-editor" aria-label="Đóng">✕</button></div></div>
     <div id="editor-gallery"></div>

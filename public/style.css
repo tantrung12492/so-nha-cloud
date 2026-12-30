@@ -438,10 +438,17 @@ dialog[open]::backdrop{animation:backdrop-in .2s ease}
 #map{height:70vh;border-radius:14px;z-index:0}
 .pin{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;background:#0877b8;color:#fff;font:700 12px/1 sans-serif;padding:6px 9px;border-radius:12px;box-shadow:0 2px 6px #0005}
 .pin.rent{background:#b45f06}
-#map:not(.near) .dim{display:none}
 #map-box{position:relative}
 #map-box.full{position:fixed;inset:0;z-index:1000;background:#fff;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 #map-box.full #map{height:100%;border-radius:0}
 #map-full{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:500;background:#fff;color:#123;border:1px solid #0003;border-radius:10px;padding:8px 12px;box-shadow:0 2px 6px #0004}
 .phone-row{flex-wrap:wrap}.phone-row .zalo-btn{padding:9px 14px;border-radius:9px;background:#e6f3ff;color:#0068ff;font-weight:700;text-decoration:none}
 #map-me{position:absolute;right:10px;bottom:calc(30px + env(safe-area-inset-bottom,0px));z-index:500;background:#fff;color:#123;border:1px solid #0003;border-radius:10px;padding:8px 12px;box-shadow:0 2px 6px #0004}
+#map-me{width:46px;height:46px;padding:0;border-radius:50%;font-size:24px}
+#map-me.on{background:#d93025;color:#fff}
+#detail-close{margin-right:auto}
+@media(max-width:600px){#map{height:calc(100dvh - 230px);min-height:360px}}
+/* Điện thoại: 4 tab nằm gọn 1 hàng, nút cuối popup luôn thấy */
+@media(max-width:600px){.top-inner{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.top-inner .tabs{flex-wrap:nowrap;width:100%}.top-inner .tabs button{flex:1;white-space:nowrap}
+#map{height:calc(100dvh - 260px)}}
+#detail .dialog-actions{position:sticky;bottom:-16px;margin:14px -16px -16px;padding:12px 16px;background:#fff;border-top:1px solid #0001}
