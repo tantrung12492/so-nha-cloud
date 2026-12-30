@@ -39,7 +39,7 @@ function priceLabel(x) {
   return fmt(x.price)+' '+({billion:'Tỷ',million:'Triệu',usd:'$'}[unit] || '')+(x.deal==='Thuê'?'/tháng':'');
 }
 function leaseLabel(x) { return fmt(x.leasePrice)+(x.leaseUnit==='usd'?' $':'tr')+'/tháng'; }
-function commissionLabel(x) { return x.deal==='Thuê' ? 'Phí '+fmt(x.rentCommission)+' tháng' : 'Phí '+fmt(x.commission)+'%'; }
+function commissionLabel(x) { const v=x.deal==='Thuê'?x.rentCommission:x.commission; if(v===''||v==null) return ''; return x.deal==='Thuê' ? 'Phí '+fmt(x.rentCommission)+' tháng' : 'Phí '+fmt(x.commission)+'%'; }
 function art(x) {
   return '<svg viewBox="0 0 360 165" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x2="1" y2="1"><stop stop-color="#bfd9f5"/><stop offset="1" stop-color="#d9d7f5"/></linearGradient></defs><rect width="360" height="165" fill="url(#sky)"/><circle cx="294" cy="35" r="20" fill="#fff" opacity=".55"/>'+'<path d="M77 150V72l65-29 48 22v85zM183 150V91l51-22 40 20v61z" fill="#eff2ef"/><path d="m142 43 48 22v85h-48zM234 69l40 20v61h-40z" fill="#9baed0"/><path d="m67 72 75-38 58 29-10 8-48-25-66 32z" fill="#687fa5"/><g fill="#9eb5d7"><rect x="87" y="82" width="15" height="19" rx="2"/><rect x="111" y="72" width="17" height="20" rx="2"/><rect x="88" y="112" width="15" height="30" rx="2"/><rect x="111" y="104" width="17" height="22" rx="2"/></g>'+'<path d="M0 150h360v15H0z" fill="#849fa2"/><g fill="#78a39b"><circle cx="40" cy="139" r="15"/><circle cx="56" cy="144" r="11"/><circle cx="300" cy="139" r="14"/></g></svg>';
 }
@@ -123,7 +123,7 @@ function syncForm() {
   field('leasePrice').disabled=!lease; field('leaseUnit').disabled=!lease;
   for(const n of ['area','width','length','address']) field(n).required=true;
   field('structure').required=['Nhà phố','Biệt thự','Shophouse'].includes(field('type').value);
-  field('legal').required=sale; field('leasePrice').required=lease; field('commission').required=sale; field('rentCommission').required=!sale;
+  field('legal').required=sale; field('leasePrice').required=lease; field('commission').required=false; field('rentCommission').required=false;
 }
 function priceUnits(preferred) {
   const sale=field('deal').value==='Bán';
@@ -320,7 +320,7 @@ function detail(x) {
   if(x.deal==='Bán') rows.push(['Pháp lý',x.legal],['HĐT',x.hasLease==='yes'?leaseLabel(x):'Không có HĐT']);
   rows.push(['Nội thất',x.furnishing],['Hướng',x.direction],['Phí',commissionLabel(x)]);
   const phones=(x.ownerPhones?.length?x.ownerPhones:[x.ownerPhone]).map(p=>String(p||'').trim()).filter(Boolean);
-  const gallery=x.images?.length?'<div class="detail-gallery">'+x.images.map(p=>'<img src="'+esc(p)+'" alt="Ảnh sản phẩm">').join('')+'</div>':'<div class="detail-art">'+art(x)+'</div>';
+  const gallery=x.images?.length?'<div class="detail-photos"><div class="detail-gallery">'+x.images.map(p=>'<img src="'+esc(p)+'" alt="Ảnh sản phẩm">').join('')+'</div><button type="button" class="zoom-btn">🔍 Phóng to</button></div>':'<div class="detail-art">'+art(x)+'</div>';
   $('#detail-body').innerHTML=gallery+'<div class="detail-grid">'+rows.filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div>'+
     '<div class="private-box"><small>SĐT chủ nhà · nội bộ</small>'+(phones.length?phones.map((p,n)=>{
       const clean=p.replace(/\D/g,'');
@@ -394,7 +394,7 @@ $('#share-zalo').onclick=async()=>{
   } catch(err){if(err.name!=='AbortError')toast('Không chia sẻ được.');}
 };
 
-$('#detail-close').onclick=$('#close-detail').onclick=()=>$('#detail').close();
+$('#detail-close').onclick=()=>$('#detail').close();
 $('#detail-edit').onclick=()=>{const x=items.find(v=>v.id===selected);$('#detail').close();if(x)openEditor(x);};
 $('#detail-share').onclick=()=>{const x=items.find(v=>v.id===selected);$('#detail').close();if(x)showZalo(x);};
 $('#cards').onclick=e=>{
@@ -451,7 +451,7 @@ const day=t=>t?new Date(t).toLocaleDateString('vi-VN'):'';
 function decorate(){document.querySelectorAll('#cards .card').forEach(card=>{const x=items.find(v=>v.id===card.dataset.id);if(!x)return;
   const im=x.images||[],cover=card.querySelector('.cover');
   if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span><img alt="" src="'+esc(p)+'">'+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
-  card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="card-meta"><span class="commission-tag">'+esc(commissionLabel(x))+'</span><div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div></div>');});}
+  card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="card-meta">'+(commissionLabel(x)?'<span class="commission-tag">'+esc(commissionLabel(x))+'</span>':'')+'<div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div></div>');});}
 
 // Khách hàng (giao diện theo bản quản lý khách cũ)
 let customersList=[],current=null,kFilter='',kSaving=false;
@@ -477,7 +477,7 @@ function kStats(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(
 function kDraw(){kStats();const q=norm($('#k-q').value),qd=digits(q);
   $('#k-tabs').innerHTML=['',...ST].map(s=>'<button type="button" data-f="'+s+'" class="'+(kFilter===s?'on':'')+'">'+(s||'Tất cả')+'</button>').join('');
   const list=customersList.filter(c=>(!kFilter||c.status===kFilter)&&(norm([c.name,c.need,c.source,...(c.notes||[]).map(n=>n.x)].join(' ')).includes(q)||(qd&&digits(c.phone+' '+c.phone2).includes(qd)))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-  $('#k-list').innerHTML=list.map(c=>'<div class="k-card'+(kDlg.open&&current?.id===c.id?' on':'')+'" data-k="'+esc(c.id)+'"><button class="k-x" data-x aria-label="Xoá khách">✕</button><div><b>'+esc(c.name||'(chưa tên)')+'</b>'+(c.source?tag(c.source):'')+'</div><span class="k-badge s'+ST.indexOf(c.status)+'">'+esc(c.status)+'</span><div>'+esc(c.need||'—')+'</div><div class="k-line"><strong>TC: '+esc(money(c))+'</strong><span>'+[c.phone,c.phone2].filter(digits).map(mask).join(' · ')+'</span></div><small>Cập nhật: '+when(c.updatedAt)+'</small></div>').join('')||'<p>Chưa có khách.</p>';}
+  $('#k-list').innerHTML=list.map(c=>'<div class="k-card'+(kDlg.open&&current?.id===c.id?' on':'')+'" data-k="'+esc(c.id)+'"><div class="k-head"><div><b>'+esc(c.name||'(chưa tên)')+'</b>'+(c.source?tag(c.source):'')+'</div><span class="k-badge s'+ST.indexOf(c.status)+'">'+esc(c.status)+'</span></div><div>'+esc(c.need||'—')+'</div><div class="k-line"><strong>TC: '+esc(money(c))+'</strong><span>'+[c.phone,c.phone2].filter(digits).map(mask).join(' · ')+'</span></div><small>Cập nhật: '+when(c.updatedAt)+'</small></div>').join('')||'<p>Chưa có khách.</p>';}
 const kLoad=()=>kApi('GET').then(v=>{customersList=v;kDraw();}).catch(e=>toast(e.message));
 function kOpen(c){current=c;kForm.reset();if(c)for(const n of ['phone','phone2','name','need','from','to','source','status'])kForm.elements[n].value=c[n]||(n==='status'?ST[0]:'');
   $('#k-title').textContent=c?(c.name||'(chưa tên)'):'Thêm khách';
@@ -517,7 +517,7 @@ $('#k-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;let
   e.target.value='';await kLoad();};
 $('#k-del').onclick=()=>kRemove(current);$('#k-add').onclick=()=>kOpen(null);$('#k-close').onclick=()=>kDlg.close();
 $('#k-tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(b){kFilter=b.dataset.f;kDraw();}};
-$('#k-list').onclick=e=>{const card=e.target.closest('[data-k]');if(!card)return;const c=customersList.find(v=>v.id===card.dataset.k);e.target.closest('[data-x]')?kRemove(c):kOpen(c);};
+$('#k-list').onclick=e=>{const card=e.target.closest('[data-k]');if(!card)return;const c=customersList.find(v=>v.id===card.dataset.k);kOpen(c);};
 $('#k-q').oninput=kDraw;
 $('#khach-tab').onclick=()=>page('khach');
 
@@ -852,3 +852,47 @@ $('#map-full').onclick=()=>{
   $('#map-full').textContent=full?'✕':'⛶';
   map?.invalidateSize();
 };
+
+// Xem ảnh toàn màn hình: nút +/−, chụm 2 ngón, chạm đúp, kéo để xem góc khuất
+let zList=[], zAt=0, zScale=1, zPinch=null, zDrag=null;
+const zStage=$('#zoom-stage'), zImg=$('#zoom-img');
+function zSize(scale, cx=zStage.clientWidth/2, cy=zStage.clientHeight/2) {
+  if(!zImg.naturalWidth) return;
+  const fit=Math.min(zStage.clientWidth/zImg.naturalWidth, zStage.clientHeight/zImg.naturalHeight);
+  const next=Math.min(5,Math.max(1,scale)), r=zImg.getBoundingClientRect(), s=zStage.getBoundingClientRect();
+  const px=r.width?(s.left+cx-r.left)/r.width:.5, py=r.height?(s.top+cy-r.top)/r.height:.5;
+  zScale=next; zImg.style.width=zImg.naturalWidth*fit*next+'px'; zImg.style.height=zImg.naturalHeight*fit*next+'px';
+  zStage.scrollLeft=zImg.offsetLeft+px*zImg.offsetWidth-cx; zStage.scrollTop=zImg.offsetTop+py*zImg.offsetHeight-cy;
+}
+function zShow(i) {
+  zAt=Math.min(zList.length-1,Math.max(0,i)); zScale=1; zImg.style.width=zImg.style.height='0';
+  zImg.onload=()=>zSize(1); zImg.src=zList[zAt]; if(zImg.complete) zSize(1);
+  $('#zoom-count').textContent=(zAt+1)+' / '+zList.length;
+  $('#zoom-prev').disabled=zAt===0; $('#zoom-next').disabled=zAt===zList.length-1;
+}
+function zOpen(list,i) { zList=list; $('#zoom').showModal(); zShow(i); }
+$('#detail-body').addEventListener('click',e=>{
+  const box=e.target.closest('.detail-photos'); if(!box) return;
+  const imgs=[...box.querySelectorAll('img')], g=box.firstElementChild;
+  const seen=imgs.findIndex(m=>m.offsetLeft+m.offsetWidth/2>g.scrollLeft+imgs[0].offsetLeft);
+  const i=e.target.tagName==='IMG'?imgs.indexOf(e.target):e.target.closest('.zoom-btn')?Math.max(0,seen):-1;
+  if(i>=0) zOpen(imgs.map(m=>m.src),i);
+});
+$('#gallery-image').onclick=()=>zOpen(galleryImages,galleryIndex);
+$('#zoom-close').onclick=()=>$('#zoom').close();
+$('#zoom-in').onclick=()=>zSize(zScale*1.5);
+$('#zoom-out').onclick=()=>zSize(zScale/1.5);
+$('#zoom-prev').onclick=()=>zShow(zAt-1);
+$('#zoom-next').onclick=()=>zShow(zAt+1);
+zStage.ondblclick=e=>{const s=zStage.getBoundingClientRect();zSize(zScale>1?1:2.5,e.clientX-s.left,e.clientY-s.top);};
+const zGap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+zStage.addEventListener('touchstart',e=>{if(e.touches.length===2) zPinch={gap:zGap(e.touches),scale:zScale};},{passive:true});
+zStage.addEventListener('touchmove',e=>{
+  if(!zPinch||e.touches.length!==2) return; e.preventDefault();
+  const t=e.touches, s=zStage.getBoundingClientRect();
+  zSize(zPinch.scale*zGap(t)/zPinch.gap,(t[0].clientX+t[1].clientX)/2-s.left,(t[0].clientY+t[1].clientY)/2-s.top);
+},{passive:false});
+zStage.addEventListener('touchend',e=>{if(e.touches.length<2) zPinch=null;});
+zStage.onpointerdown=e=>{if(e.pointerType!=='mouse') return; zDrag={x:e.clientX+zStage.scrollLeft,y:e.clientY+zStage.scrollTop}; zStage.setPointerCapture(e.pointerId);};
+zStage.onpointermove=e=>{if(zDrag){zStage.scrollLeft=zDrag.x-e.clientX;zStage.scrollTop=zDrag.y-e.clientY;}};
+zStage.onpointerup=zStage.onpointercancel=()=>zDrag=null;

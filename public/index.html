@@ -75,7 +75,7 @@
       <div id="k-log"></div><label><span id="k-newnote">Ghi chú</span><textarea name="note" rows="4" placeholder="Có thể bỏ trống"></textarea></label>
       <button type="button" id="k-note">💾 Lưu ghi chú</button><div class="k-row"><button type="button" id="k-del">Xoá</button><button class="k-gold" id="k-save">Lưu khách</button></div></form></dialog></section>
   </main>
-  <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div><button class="icon-btn" id="close-detail" aria-label="Đóng">✕</button></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-close">Đóng</button><button class="secondary" id="detail-share">Share</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
+  <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-close">Đóng</button><button class="secondary" id="detail-share">Share</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
     <div class="editor-sticky"><div class="dialog-head"><h2 id="editor-title">Thêm sản phẩm</h2><button type="button" class="icon-btn close-btn" id="close-editor" aria-label="Đóng">✕</button></div></div>
     <div id="editor-gallery"></div>
@@ -104,8 +104,8 @@
         <label>HĐT *<select name="hasLease"><option value="no">Không HĐT</option><option value="yes">Có HĐT</option></select></label>
         <div class="full form-grid" id="lease-fields" hidden><label>Giá trị HĐT *<input name="leasePrice" inputmode="decimal"></label><label>Đơn vị HĐT<select name="leaseUnit"><option value="million">Triệu/tháng</option><option value="usd">USD/tháng</option></select></label></div>
       </div>
-      <label id="sale-commission">Phí (%) *<input name="commission" inputmode="decimal" placeholder="VD: 1,5"></label>
-      <label id="rent-commission" hidden>Phí *<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
+      <label id="sale-commission">Phí (%)<input name="commission" inputmode="decimal" placeholder="VD: 1,5"></label>
+      <label id="rent-commission" hidden>Phí<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
       <label class="full">Link vị trí<input name="mapLink" placeholder="Dán link Google Maps hoặc toạ độ 10.7812, 106.7021"></label>
       <label class="full">Ghi chú<textarea name="notes" rows="3"></textarea></label>
       <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><button type="button" class="secondary" id="paste-photo" style="margin:8px 0">📋 Dán ảnh đã copy (hoặc Ctrl+V)</button><div class="full image-list" id="image-list"></div>
@@ -117,5 +117,6 @@
     <div id="gallery-thumbs" class="gallery-thumbs"></div><div class="dialog-actions"><button class="primary" id="download-all">↓ Tải toàn bộ ảnh</button></div>
   </dialog>
   <dialog id="delete-dialog"><h2>Chắc chắn xóa sản phẩm?</h2><p class="muted-text">Sản phẩm và hình ảnh sẽ bị xóa khỏi giỏ hàng.</p><div class="dialog-actions"><button class="secondary" id="delete-cancel">Hủy</button><button class="danger" id="delete-confirm">Xóa sản phẩm</button></div></dialog>
+  <dialog id="zoom" aria-label="Phóng to ảnh"><div id="zoom-bar"><span id="zoom-count"></span><button type="button" id="zoom-out" aria-label="Thu nhỏ">−</button><button type="button" id="zoom-in" aria-label="Phóng to">＋</button><button type="button" id="zoom-close">Đóng</button></div><div id="zoom-stage"><img id="zoom-img" alt="Ảnh sản phẩm" draggable="false"></div><div id="zoom-nav"><button type="button" id="zoom-prev">← Trước</button><button type="button" id="zoom-next">Sau →</button></div></dialog>
   <div id="toast" role="status"></div><script src="/zip.js"></script><script src="/session.js"></script>
 </body></html>
