@@ -515,3 +515,6 @@ dialog[open]{animation-duration:.28s}
 @media(max-width:700px){dialog[open]{animation-name:popup-up}}
 @keyframes popup-up{from{opacity:0;transform:translateY(60px)}}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+/* Nút đóng: xanh như nút Thêm. Nút xoá: đỏ đậm */
+#khach-page #k-close,#close-detail,#close-editor,#detail-close,#map-filter-x{background:#0877b8;border-color:#0877b8;color:#fff}
+.card-actions button.delete,#khach-page #k-del,#delete-confirm,#fb-clear-q{background:#d93025!important;border:1px solid #d93025!important;color:#fff!important;font-weight:700}
