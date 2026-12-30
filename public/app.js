@@ -739,11 +739,14 @@ async function showMap() {
     map=L.map('map').setView([10.78,106.72],12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
     pins=L.layerGroup().addTo(map);
+    // Zoom gần mới hiện thêm ngang × dài
+    const near=()=>$('#map').classList.toggle('near',map.getZoom()>=15);
+    map.on('zoomend',near);near();
   }
   map.invalidateSize();pins.clearLayers();
   const active=shown.filter(x=>x.status!=='Đã giao dịch'), placed=active.filter(x=>x.lat!=null&&x.lng!=null);
   for(const x of placed) {
-    const icon=L.divIcon({className:'',iconSize:[0,0],html:'<span class="pin'+(x.deal==='Thuê'?' rent':'')+'">'+esc(priceLabel(x))+'</span>'});
+    const icon=L.divIcon({className:'',iconSize:[0,0],html:'<span class="pin'+(x.deal==='Thuê'?' rent':'')+'">'+esc(priceLabel(x))+(num(x.width)&&num(x.length)?'<span class="dim"> · '+esc(fmt(x.width)+'×'+fmt(x.length))+'</span>':'')+'</span>'});
     const box=document.createElement('div');
     box.innerHTML='<b>'+esc(title(x))+'</b><br>'+esc(priceLabel(x))+' · '+esc(fmt(x.area))+'m²<br><button type="button" class="mini-btn">Xem căn</button> <a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">Chỉ đường</a>';
     box.querySelector('button').onclick=()=>detail(x);
@@ -753,3 +756,8 @@ async function showMap() {
   $('#map-sum').textContent=placed.length+' căn trên bản đồ'+(active.length>placed.length?' · '+(active.length-placed.length)+' căn chưa có vị trí':'');
 }
 $('#map-tab').onclick=()=>page('map');
+$('#map-full').onclick=()=>{
+  const full=$('#map-box').classList.toggle('full');
+  $('#map-full').textContent=full?'✕ Thu nhỏ':'⛶ Toàn màn hình';
+  map?.invalidateSize();
+};
