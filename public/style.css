@@ -473,3 +473,22 @@ dialog[open]::backdrop{animation:backdrop-in .2s ease}
 #map-filter .price-inline{order:-2}
 #map-filter .ranges{order:-1}
 @media(max-width:700px){#map-filter{max-height:85%}}
+/* Bảng lọc: Bán/Thuê + loại hình, tìm kiếm, giá và kích thước, rồi mới tới nâng cao */
+#adv-toggle{display:none}
+#map-filter .filters.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0;order:-2}
+#map-filter .filters.filters .segments{order:1;flex:1 1 0}
+#map-filter .filters.filters #type{order:2;flex:0 0 130px;width:130px;padding:8px}
+#map-filter .filters.filters .search{order:3;flex:1 1 100%;max-width:none}
+#map-filter .filters.filters #reset-filters{display:none}
+#map-filter .extra-filters{order:0}
+#map-filter .price-inline{order:-3;flex-wrap:nowrap;gap:4px}
+#map-filter .price-inline input{flex:1 1 0;width:0}
+#map-filter .price-inline select{flex:0 0 auto}
+#map-filter .ranges{order:-2}
+#map-filter #adv-toggle{display:block;order:-1;flex:1 1 100%;background:none;border:0;padding:6px;color:#0877b8;font-weight:700;cursor:pointer}
+#map-filter:not(.adv) .filter-toolbar>select,#map-filter:not(.adv) .filter-toolbar>input{display:none}
+.map-filter-foot{display:flex;gap:8px}.map-filter-foot #map-filter-done{flex:1}
+#map-filter .filters.filters{display:grid;grid-template-columns:minmax(0,1fr) 150px}
+#map-filter .filters.filters .search{grid-column:1/-1}
+#map-filter .filters.filters #type{width:150px;font-size:13px}
+#map-filter .filters.filters .segments button{flex:1;white-space:nowrap;padding:8px 6px}

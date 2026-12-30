@@ -21,7 +21,7 @@
           <select id="filter-legal" aria-label="Pháp lý"><option value="">Pháp lý</option><option>Sổ hồng</option><option>HĐMB</option><option>Khác</option></select>
           <select id="filter-furnishing" aria-label="Nội thất"><option value="">Nội thất</option><option>Nội thất cơ bản</option><option>Full nội thất</option><option>Nhà trống</option></select>
           <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
-          <div class="ranges"><span class="range-pair"><b>DT m²</b><input id="min-area" inputmode="decimal" placeholder="từ" aria-label="DT m² từ"><input id="max-area" inputmode="decimal" placeholder="đến" aria-label="DT m² đến"></span><span class="range-pair"><b>Ngang</b><input id="min-width" inputmode="decimal" placeholder="từ" aria-label="Ngang từ"><input id="max-width" inputmode="decimal" placeholder="đến" aria-label="Ngang đến"></span><span class="range-pair"><b>Dài</b><input id="min-length" inputmode="decimal" placeholder="từ" aria-label="Dài từ"><input id="max-length" inputmode="decimal" placeholder="đến" aria-label="Dài đến"></span></div>
+          <button type="button" id="adv-toggle">Bộ lọc nâng cao ▾</button><div class="ranges"><span class="range-pair"><b>DT m²</b><input id="min-area" inputmode="decimal" placeholder="từ" aria-label="DT m² từ"><input id="max-area" inputmode="decimal" placeholder="đến" aria-label="DT m² đến"></span><span class="range-pair"><b>Ngang</b><input id="min-width" inputmode="decimal" placeholder="từ" aria-label="Ngang từ"><input id="max-width" inputmode="decimal" placeholder="đến" aria-label="Ngang đến"></span><span class="range-pair"><b>Dài</b><input id="min-length" inputmode="decimal" placeholder="từ" aria-label="Dài từ"><input id="max-length" inputmode="decimal" placeholder="đến" aria-label="Dài đến"></span></div>
         </div>
         <div id="cards" class="cards"></div>
         <button type="button" id="clean-photos" class="link-btn">Dọn ảnh thừa</button>
@@ -35,7 +35,7 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
-  <section id="map-page" hidden><p id="map-sum" class="muted-text"></p><div id="map-box"><div id="map"></div><button type="button" id="map-filter-btn">Lọc</button><div id="map-filter" hidden><div id="map-filter-body"></div><button type="button" class="primary" id="map-filter-done">Xong</button></div><button type="button" id="map-full">⛶ Toàn màn hình</button><button type="button" id="map-me" aria-label="Bật/tắt định vị">◎</button></div></section>
+  <section id="map-page" hidden><p id="map-sum" class="muted-text"></p><div id="map-box"><div id="map"></div><button type="button" id="map-filter-btn">Lọc</button><div id="map-filter" hidden><div id="map-filter-body"></div><div class="map-filter-foot"><button type="button" class="secondary" id="map-filter-reset">Xoá lọc</button><button type="button" class="primary" id="map-filter-done">Xong</button></div></div><button type="button" id="map-full">⛶ Toàn màn hình</button><button type="button" id="map-me" aria-label="Bật/tắt định vị">◎</button></div></section>
   <section id="fb-page" hidden>
     <div class="fb-grid">
       <div class="draft-panel">

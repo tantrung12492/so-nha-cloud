@@ -74,6 +74,8 @@ function filterBadge() {
   const n=[...document.querySelectorAll('.filter-toolbar input, .filter-toolbar select, #type')].filter(e=>e.id!=='range-unit'&&e.value).length;
   const all=n+(dealFilter?1:0)+($('#search').value?1:0);
   $('#map-filter-btn').textContent=all?'Lọc ('+all+')':'Lọc';
+  const adv=['direction','view','bedrooms','bathrooms','legal','furnishing','lease'].filter(k=>$('#filter-'+k).value).length;
+  $('#adv-toggle').textContent='Bộ lọc nâng cao'+(adv?' ('+adv+')':'')+($('#map-filter').classList.contains('adv')?' ▴':' ▾');
   $('#filter-count').textContent=n;$('#filter-count').hidden=!n;
 }
 $('#filter-toggle').onclick=()=>{
@@ -801,6 +803,8 @@ function placeFilters(onMap) {
   else $('#cards').before(...filterBars);
 }
 $('#map-filter-btn').onclick=()=>$('#map-filter').hidden=!$('#map-filter').hidden;
+$('#map-filter-reset').onclick=()=>$('#reset-filters').click();
+$('#adv-toggle').onclick=()=>{$('#map-filter').classList.toggle('adv');filterBadge();};
 $('#map-filter-done').onclick=()=>$('#map-filter').hidden=true;
 $('#map-full').onclick=()=>{
   const full=$('#map-box').classList.toggle('full');
