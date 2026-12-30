@@ -338,6 +338,7 @@ function page(name) {
   for(const p of ['inventory','zalo','map','khach','fb']) $('#'+p+'-page').hidden=p!==name;
   for(const p of ['inventory','map','khach','fb']) $('#'+p+'-tab').classList.toggle('active',name===p);
   document.body.classList.toggle('khach',name==='khach');
+  if(name!=='map') stopWatch();
   if(name==='fb') fbLoad();
   if(name==='map') showMap().catch(err=>toast(err.message));
   if(name==='khach') kLoad(); else if($('#k-dlg').open) $('#k-dlg').close();
@@ -764,17 +765,32 @@ async function showMap() {
   $('#map-sum').textContent=placed.length+' căn trên bản đồ'+(active.length>placed.length?' · '+(active.length-placed.length)+' căn chưa có vị trí':'');
 }
 $('#map-tab').onclick=()=>page('map');
-let me;
+// Chấm vị trí chạy theo: bấm ◎ để bật, bấm lại để tắt
+let me, watchId=null;
+function stopWatch() {
+  if(watchId===null) return;
+  navigator.geolocation.clearWatch(watchId); watchId=null;
+  me?.remove(); me=null;
+  $('#map-me').textContent='◎ Vị trí của tao';
+}
 $('#map-me').onclick=()=>{
+  if(watchId!==null) return stopWatch();
   if(!map) return;
   if(!navigator.geolocation) return alert('Máy này không hỗ trợ định vị.');
+  let follow=true, first=true;
+  map.once('dragstart',()=>follow=false); // kéo bản đồ thì thôi bám theo
+  $('#map-me').textContent='✕ Tắt định vị';
   toast('Đang lấy vị trí...');
-  navigator.geolocation.getCurrentPosition(({coords})=>{
+  watchId=navigator.geolocation.watchPosition(({coords})=>{
     const at=[coords.latitude,coords.longitude];
-    me?.remove();
-    me=L.layerGroup([L.circle(at,{radius:coords.accuracy,weight:1}),L.circleMarker(at,{radius:8,color:'#fff',weight:3,fillColor:'#d93025',fillOpacity:1})]).addTo(map);
-    map.setView(at,16);
-  },err=>alert(err.code===1?'Chưa cho phép định vị. Bật quyền Vị trí cho trình duyệt rồi thử lại.':'Không lấy được vị trí, thử lại.'),{enableHighAccuracy:true,timeout:10000});
+    if(!me) me=L.layerGroup([L.circle(at,{radius:coords.accuracy,weight:1}),L.circleMarker(at,{radius:8,color:'#fff',weight:3,fillColor:'#d93025',fillOpacity:1})]).addTo(map);
+    else { me.eachLayer(l=>l.setLatLng(at)); me.getLayers()[0].setRadius(coords.accuracy); }
+    if(first) { map.setView(at,16); first=false; }
+    else if(follow) map.panTo(at);
+  },err=>{
+    if(err.code===1) { stopWatch(); alert('Chưa cho phép định vị. Bật quyền Vị trí cho trình duyệt rồi thử lại.'); }
+    else toast('Đang mất tín hiệu vị trí...');
+  },{enableHighAccuracy:true,timeout:15000});
 };
 $('#map-full').onclick=()=>{
   const full=$('#map-box').classList.toggle('full');
