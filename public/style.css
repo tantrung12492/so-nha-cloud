@@ -492,3 +492,16 @@ dialog[open]::backdrop{animation:backdrop-in .2s ease}
 #map-filter .filters.filters .search{grid-column:1/-1}
 #map-filter .filters.filters #type{width:150px;font-size:13px}
 #map-filter .filters.filters .segments button{flex:1;white-space:nowrap;padding:8px 6px}
+/* Bảng lọc trượt từ trái (laptop) / từ dưới (điện thoại), ô tìm đường */
+.map-filter-head{display:flex;justify-content:space-between;align-items:center}
+#map-filter{left:0;right:auto;animation:slide-left .25s ease-out}
+@keyframes slide-left{from{transform:translateX(-100%)}}
+@keyframes slide-up{from{transform:translateY(100%)}}
+@media(max-width:700px){#map-filter{right:0;animation-name:slide-up}}
+@media(prefers-reduced-motion:reduce){#map-filter{animation:none}}
+#map-box{overflow:hidden}
+#map-full{width:42px;height:42px;padding:0;font-size:18px}
+#map-find{position:absolute;left:56px;right:60px;max-width:360px;top:calc(10px + env(safe-area-inset-top,0px));z-index:550}
+#map-q{width:100%;height:42px;box-shadow:0 2px 6px #0004;font-size:16px}
+#map-results{margin-top:4px;background:#fff;color:#123;border-radius:10px;box-shadow:0 4px 14px #0004;max-height:45vh;overflow:auto;padding:4px;font-size:13px}
+#map-results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #0001;padding:9px;color:inherit;cursor:pointer}

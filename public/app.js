@@ -433,7 +433,7 @@ new MutationObserver(guardBack).observe(document.body,{subtree:true,attributes:t
 window.addEventListener('popstate',()=>{
   const dialog=[...document.querySelectorAll('dialog[open]')].pop();
   if(dialog) dialog.close();
-  else if($('#inventory-page').hidden) page('inventory');
+  else if(!closeMapLayer() && $('#inventory-page').hidden) page('inventory');
   setTimeout(guardBack);
 });
 
@@ -805,9 +805,47 @@ function placeFilters(onMap) {
 $('#map-filter-btn').onclick=()=>$('#map-filter').hidden=!$('#map-filter').hidden;
 $('#map-filter-reset').onclick=()=>$('#reset-filters').click();
 $('#adv-toggle').onclick=()=>{$('#map-filter').classList.toggle('adv');filterBadge();};
-$('#map-filter-done').onclick=()=>$('#map-filter').hidden=true;
+$('#map-filter-x').onclick=$('#map-filter-done').onclick=()=>$('#map-filter').hidden=true;
+// Đóng lần lượt cái đang mở trên bản đồ (Esc, nút back điện thoại)
+function closeMapLayer() {
+  if($('#map-page').hidden) return false;
+  if(!$('#map-results').hidden) $('#map-results').hidden=true;
+  else if(!$('#map-filter').hidden) $('#map-filter').hidden=true;
+  else if($('#map-box').classList.contains('full')) $('#map-full').click();
+  else return false;
+  return true;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&closeMapLayer()) e.preventDefault();});
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#map-filter,#map-filter-btn,dialog')) $('#map-filter').hidden=true;
+  if(!e.target.closest('#map-find')) $('#map-results').hidden=true;
+});
+// Tìm tên đường (Nominatim của OpenStreetMap, miễn phí: chỉ tìm khi bấm Enter)
+let found;
+$('#map-q').onkeydown=async e=>{
+  const q=e.target.value.trim(), box=$('#map-results');
+  if(e.key!=='Enter'||!q||!map) return;
+  e.preventDefault();box.hidden=false;box.textContent='Đang tìm...';
+  const b=map.getBounds();
+  try {
+    const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=vn&accept-language=vi&viewbox='+[b.getWest(),b.getNorth(),b.getEast(),b.getSouth()].join(',')+'&q='+encodeURIComponent(q));
+    if(!res.ok) throw Error();
+    const list=await res.json();
+    box.textContent=list.length?'':'Không thấy. Thử gõ thêm phường, quận.';
+    for(const r of list) {
+      const btn=document.createElement('button');btn.type='button';btn.textContent=r.display_name;
+      btn.onclick=()=>{
+        const at=[Number(r.lat),Number(r.lon)];
+        found?.remove();found=L.circleMarker(at,{radius:10,color:'#d93025',weight:3}).addTo(map);
+        map.setView(at,16);box.hidden=true;$('#map-q').blur();
+      };
+      box.append(btn);
+    }
+  } catch { box.textContent='Không tìm được, thử lại sau.'; }
+};
+$('#map-q').oninput=e=>{if(!e.target.value){found?.remove();$('#map-results').hidden=true;}};
 $('#map-full').onclick=()=>{
   const full=$('#map-box').classList.toggle('full');
-  $('#map-full').textContent=full?'✕ Thu nhỏ':'⛶ Toàn màn hình';
+  $('#map-full').textContent=full?'✕':'⛶';
   map?.invalidateSize();
 };
