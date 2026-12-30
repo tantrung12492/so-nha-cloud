@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const form = $('#listing-form');
 const field = n => form.elements.namedItem(n);
-let items = [], editing = null, selected = null, deleting = null, photos = [], dealFilter = '', toastTimer;
+let shown = [], items = [], editing = null, selected = null, deleting = null, photos = [], dealFilter = '', toastTimer;
 let settings={contact:'',groups:[]}, zaloItem=null, ownerPhones=[], galleryImages=[], galleryIndex=0;
 const directions=['Bắc','Đông Bắc','Đông','Đông Nam','Nam','Tây Nam','Tây','Tây Bắc'];
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -28,7 +28,7 @@ function reuseSignedUrls(rows) {
     return {...row,images};
   });
 }
-async function refresh() { items=reuseSignedUrls(await api('GET')); render(); }
+async function refresh() { items=reuseSignedUrls(await api('GET')); render(); if(!$('#map-page').hidden) await showMap(); }
 async function saveSettings() {
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});
   if(!r.ok)throw Error('Không lưu được cài đặt.');
@@ -96,6 +96,7 @@ function render() {
       const v=num(x[k]); if(!v || lo&&v<num(lo) || hi&&v>num(hi)) return false; }
     if(min||max) { const v=rangeValue(x,unit); if(v===null || min&&v<num(min) || max&&v>num(max)) return false; } return true;
   });
+  shown=filtered;
   $('#count').textContent=filtered.length+' sản phẩm';
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
   $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
@@ -229,7 +230,7 @@ function parseListing(raw,directions){
     else{a=flat.findIndex(l=>/\bduong\b|\bhem\b|mat tien/.test(l)&&!/gia|dien tich/.test(l));const line=a<0?(text.match(/(?:\d[\d/]*\s+)?(?<![\p{L}])(?:đường|hẻm|mặt tiền)\s[^,.;\n]*/iu)||[''])[0].trim():lines[a].replace(/^\s*(?:\d{1,2}[.)]\s+|[-•*+]\s*)/,'').trim();
       // Tin viết một dòng dài thì chỉ lấy đoạn tên đường
       out.address=line.length<=80?line:(line.match(/(?:\d[\d/]*\s+)?(?:đường|hẻm|mặt tiền)\s[^,.;]*/iu)||[''])[0].trim();}
-  const money=/(\d+(?:[.,]\d+)?)\s*(ty\b|ti\b|trieu\b|tr\b|usd\b|\$)(?:\s*(\d{1,3})(?![\d.,]|\s*(?:pn|wc|lau|m)))?(?!\s*\/\s*m)/;
+  const money=/(\d+(?:[.,]\d+)?)\s*(ty\b|ti\b|trieu\b|tr\b|usd\b|\$)(?:\s*(\d{1,3})(?!\d|[.,]\d|\s*(?:pn|wc|lau|m)))?(?!\s*\/\s*m)/;
   const priced=flat.filter(l=>/gia|chot/.test(l));
   const hit=[...priced,...flat.filter(l=>!/thue|thu nhap|coc|phi|hoa hong|hdt/.test(l)||out.deal==='Thuê')].map(l=>l.match(money)).find(Boolean);
   out.price='';out.priceUnit=out.deal==='Bán'?'billion':'million';
@@ -241,7 +242,9 @@ function parseListing(raw,directions){
   out.direction=dir?directions.find(d=>fold(d)===dir[1])||'':'';
   return out;
 }
+const MAP_LINK=/https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.com\/|(?:www\.)?google\.com(?:\.vn)?\/maps)[^\s"'<>]*/i;
 function applyParsed(v,raw) {
+  const link=raw.match(MAP_LINK)?.[0]; if(link) field('mapLink').value=link.replace(/[).,;\]]+$/,'');
   const set=k=>{if(field(k)&&v[k]!==undefined)field(k).value=v[k]??'';};
   set('type');set('deal');priceUnits();syncForm();
   for(const k of ['area','actualArea','width','length','structure','address'])set(k);
@@ -250,7 +253,7 @@ function applyParsed(v,raw) {
 }
 $('#parse').onclick=()=>{
   const raw=$('#paste-text').value.trim().replace(/^["“]|["”]$/g,''); if(!raw)return setAiStatus('Chưa có nội dung tin.','err');
-  applyParsed(parseListing(raw,directions),raw);setAiStatus('Đã điền nhanh. Kiểm tra lại trước khi lưu.','ok');
+  applyParsed(parseListing(raw.replace(/https?:\/\/\S+/g,' '),directions),raw);setAiStatus('Đã điền nhanh. Kiểm tra lại trước khi lưu.','ok');
 };
 function setAiStatus(msg,cls='') {
   const el=$('#ai-status'); if(!el) return;
@@ -302,7 +305,8 @@ form.onsubmit=async e=>{
   }
   data.title=title(data);
   const button=form.querySelector('[type="submit"]');saving=true;button.disabled=true;button.textContent='Đang lưu...';
-  try {await api(editing?'PUT':'POST',editing,data);$('#editor').close();await refresh();toast('Đã lưu sản phẩm.');}catch(err){toast(err.message);}
+  try {const out=await api(editing?'PUT':'POST',editing,data);$('#editor').close();await refresh();toast('Đã lưu sản phẩm.');
+    if(out.noCoords) alert('Đã lưu, nhưng link vị trí không có toạ độ nên chưa lên bản đồ. Giữ ngón tay trên Google Maps, copy toạ độ rồi dán vào ô Link vị trí.');}catch(err){toast(err.message);}
   finally {saving=false;button.disabled=false;button.textContent='Lưu sản phẩm';}
 };
 function detail(x) {
@@ -317,6 +321,7 @@ function detail(x) {
   $('#detail-body').innerHTML=gallery+'<div class="detail-grid">'+rows.filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div>'+
     '<div class="private-box"><small>SĐT chủ nhà · nội bộ</small><div class="phone-row"><strong id="phone-mask">'+(phone?'***'+esc(last):'Chưa nhập')+'</strong>'+(phone?'<button id="hold-eye" class="icon-btn" aria-label="Giữ để xem số điện thoại" title="Giữ để xem">'+eye+'</button><a class="call-btn" href="tel:'+esc(phone.replace(/[^+\d]/g,''))+'">Gọi</a>':'')+'</div>'+(phone?'<small>Giữ biểu tượng mắt để xem số.</small>':'')+'</div>'+
     (x.notes?'<div class="private-box"><small>Ghi chú</small><p>'+esc(x.notes)+'</p></div>':'');
+  if(x.lat!=null) $('#detail-body').insertAdjacentHTML('beforeend','<p><a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">📍 Chỉ đường</a></p>');
   const eyeBtn=$('#hold-eye');
   if(eyeBtn) {
     const reveal=()=>{$('#phone-mask').textContent=phone;eyeBtn.classList.add('revealed');};
@@ -331,10 +336,11 @@ function detail(x) {
 }
 
 function page(name) {
-  for(const p of ['inventory','zalo','khach','fb']) $('#'+p+'-page').hidden=p!==name;
-  for(const p of ['inventory','khach','fb']) $('#'+p+'-tab').classList.toggle('active',name===p);
+  for(const p of ['inventory','zalo','map','khach','fb']) $('#'+p+'-page').hidden=p!==name;
+  for(const p of ['inventory','map','khach','fb']) $('#'+p+'-tab').classList.toggle('active',name===p);
   document.body.classList.toggle('khach',name==='khach');
   if(name==='fb') fbLoad();
+  if(name==='map') showMap().catch(err=>toast(err.message));
   if(name==='khach') kLoad(); else if($('#k-dlg').open) $('#k-dlg').close();
   window.scrollTo(0,0);
 }
@@ -714,3 +720,36 @@ $('#fb-clear-q').onclick=async()=>{
   } catch(err){toast(err.message);}
 };
 $('#fb-tab').onclick=()=>page('fb');
+
+// Bản đồ: ghim các căn đang lọc ở Giỏ hàng (ẩn căn đã giao dịch)
+const directionsUrl=x=>'https://www.google.com/maps/dir/?api=1&destination='+Number(x.lat)+','+Number(x.lng);
+const LEAFLET='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet';
+let map, pins, leafletReady;
+function loadLeaflet() {
+  return leafletReady ||= new Promise((ok,fail)=>{
+    const css=document.createElement('link');css.rel='stylesheet';css.href=LEAFLET+'.min.css';
+    const js=document.createElement('script');js.src=LEAFLET+'.min.js';js.onload=ok;
+    js.onerror=()=>{leafletReady=null;js.remove();fail(Error('Không tải được bản đồ.'));};
+    document.head.append(css,js);
+  });
+}
+async function showMap() {
+  await loadLeaflet();
+  if(!map) {
+    map=L.map('map').setView([10.78,106.72],12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    pins=L.layerGroup().addTo(map);
+  }
+  map.invalidateSize();pins.clearLayers();
+  const active=shown.filter(x=>x.status!=='Đã giao dịch'), placed=active.filter(x=>x.lat!=null&&x.lng!=null);
+  for(const x of placed) {
+    const icon=L.divIcon({className:'',iconSize:[0,0],html:'<span class="pin'+(x.deal==='Thuê'?' rent':'')+'">'+esc(priceLabel(x))+'</span>'});
+    const box=document.createElement('div');
+    box.innerHTML='<b>'+esc(title(x))+'</b><br>'+esc(priceLabel(x))+' · '+esc(fmt(x.area))+'m²<br><button type="button" class="mini-btn">Xem căn</button> <a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">Chỉ đường</a>';
+    box.querySelector('button').onclick=()=>detail(x);
+    L.marker([x.lat,x.lng],{icon}).bindPopup(box).addTo(pins);
+  }
+  if(placed.length) map.fitBounds(placed.map(x=>[x.lat,x.lng]),{padding:[40,40],maxZoom:16});
+  $('#map-sum').textContent=placed.length+' căn trên bản đồ'+(active.length>placed.length?' · '+(active.length-placed.length)+' căn chưa có vị trí':'');
+}
+$('#map-tab').onclick=()=>page('map');

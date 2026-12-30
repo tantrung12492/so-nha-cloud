@@ -8,7 +8,7 @@
 <body>
   <header class="topbar"><div class="top-inner">
     <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
-    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
+    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="map-tab">Bản đồ</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
   </div></header>
   <main class="container">
     <div id="inventory-page">
@@ -35,6 +35,7 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
+  <section id="map-page" hidden><p id="map-sum" class="muted-text"></p><div id="map"></div></section>
   <section id="fb-page" hidden>
     <div class="fb-grid">
       <div class="draft-panel">
@@ -105,6 +106,7 @@
       </div>
       <label id="sale-commission">Phí (%) *<input name="commission" inputmode="decimal" placeholder="VD: 1,5"></label>
       <label id="rent-commission" hidden>Phí *<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
+      <label class="full">Link vị trí<input name="mapLink" placeholder="Dán link Google Maps hoặc toạ độ 10.7812, 106.7021"></label>
       <label class="full">Ghi chú<textarea name="notes" rows="3"></textarea></label>
       <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><button type="button" class="secondary" id="paste-photo" style="margin:8px 0">📋 Dán ảnh đã copy (hoặc Ctrl+V)</button><div class="full image-list" id="image-list"></div>
     </div>

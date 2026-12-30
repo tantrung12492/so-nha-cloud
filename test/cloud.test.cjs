@@ -96,3 +96,10 @@ test('parse-ai graceful fallback and fb-queue lifecycle',async()=>{
   assert.equal((await request('/api/fb-queue/'+id,'DELETE')).status,200);
   assert.equal((await request('/api/fb-queue')).result.length,0);
 });
+test('map link coordinates',()=>{
+  const {findCoords}=require('../lib/api.cjs');
+  assert.deepEqual(findCoords('https://www.google.com/maps/place/A/@10.1111,106.2222,17z/data=!3d10.7812!4d106.7021'),{lat:10.7812,lng:106.7021});
+  assert.deepEqual(findCoords('https://maps.google.com/?q=10.7812,106.7021'),{lat:10.7812,lng:106.7021});
+  assert.deepEqual(findCoords('10.7812, 106.7021'),{lat:10.7812,lng:106.7021});
+  assert.equal(findCoords('https://maps.app.goo.gl/abc'),null);
+});

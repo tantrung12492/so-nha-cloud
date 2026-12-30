@@ -433,3 +433,8 @@ dialog[open]::backdrop{animation:backdrop-in .2s ease}
 .filters.open #filter-toggle{background:#0877b8;border-color:#0877b8;color:#fff}
 #filter-count{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#b32935;color:#fff;font-size:12px;line-height:20px}#filter-count[hidden]{display:none}
 @media(max-width:700px){.filters .search{flex:1 1 0;min-width:0;order:-3}#filter-toggle{order:-2}.filters .segments{flex:1 1 100%}.filters:not(.open) #type,.filters:not(.open) #reset-filters{display:none}}
+
+/* Bản đồ */
+#map{height:70vh;border-radius:14px;z-index:0}
+.pin{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;background:#0877b8;color:#fff;font:700 12px/1 sans-serif;padding:6px 9px;border-radius:12px;box-shadow:0 2px 6px #0005}
+.pin.rent{background:#b45f06}
