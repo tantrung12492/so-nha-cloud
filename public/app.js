@@ -112,7 +112,6 @@ function options(select,values,placeholder) {
 }
 const RANGES=['area','width','length'], rangeIds=RANGES.flatMap(k=>['min-'+k,'max-'+k]);
 function syncForm() {
-  field('furnishing').required=field('type').value!=='Nhà phố';
   const sale=field('deal').value==='Bán', lease=sale&&field('hasLease').value==='yes';
   $('#sale-fields').hidden=!sale; $('#lease-fields').hidden=!lease;
   $('#sale-commission').hidden=!sale; $('#rent-commission').hidden=sale;
