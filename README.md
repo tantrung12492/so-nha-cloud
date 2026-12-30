@@ -33,8 +33,6 @@ Sao chép `.env.example` thành `.env`, điền các giá trị Supabase và đ�
 
 Sửa và thử trên localhost, cập nhật GitHub, rồi triển khai bản mới trên Vercel. Khi dùng preview cloud, nên chọn một dự án Supabase thử riêng để tránh sửa giỏ hàng đang dùng.
 
-Namecheap, Cloudflare, Stripe, Resend, Clerk, PostHog, Sentry, Upstash và Pinecone là các dịch vụ tùy chọn. Bản này chưa tích hợp các dịch vụ đó. URL Vercel mặc định đủ để thử, chưa cần mua tên miền.
-
 ## Kiểm tra
 
 `npm test` chạy kiểm thử API cloud với dịch vụ giả lập. Kiểm thử tích hợp thực tế cần dự án Supabase và cấu hình của ông.
