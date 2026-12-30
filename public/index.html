@@ -8,12 +8,12 @@
 <body>
   <header class="topbar"><div class="top-inner">
     <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
-    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="data-tab">Data</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
+    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
   </div></header>
   <main class="container">
     <div id="inventory-page">
       <section><div class="section-head"><div><div class="eyebrow muted">DANH SÁCH</div><h2>Sản phẩm</h2></div><span id="count" class="count"></span></div>
-        <div class="filters"><div class="search"><span>⌕</span><input id="search" placeholder="Tìm dự án, mã căn, địa chỉ..."></div><select id="type" aria-label="Loại hình"><option value="">Tất cả loại hình</option><option>Nhà phố</option><option>Chung cư</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select><div class="segments" id="deal-filter"><button data-deal="">Tất cả</button><button data-deal="Bán">Bán</button><button data-deal="Thuê">Thuê</button></div><button class="secondary" id="reset-filters">Xoá lọc</button><button type="button" id="filter-toggle" aria-label="Mở bộ lọc" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><b id="filter-count" hidden></b></button></div>
+        <div class="filters"><div class="search"><span>⌕</span><input id="search" placeholder="Tìm địa chỉ, hướng, view..."></div><select id="type" aria-label="Loại hình"><option value="">Tất cả loại hình</option><option>Nhà phố</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select><div class="segments" id="deal-filter"><button data-deal="">Tất cả</button><button data-deal="Bán">Bán</button><button data-deal="Thuê">Thuê</button></div><button class="secondary" id="reset-filters">Xoá lọc</button><button type="button" id="filter-toggle" aria-label="Mở bộ lọc" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><b id="filter-count" hidden></b></button></div>
         <div class="extra-filters filter-toolbar" aria-label="Bộ lọc chi tiết">
           <div class="price-inline" aria-label="Khoảng giá"><b>Giá</b><input id="min-price" inputmode="decimal" placeholder="Từ" aria-label="Giá từ"><input id="max-price" inputmode="decimal" placeholder="Đến" aria-label="Giá đến"><select id="range-unit" aria-label="Đơn vị lọc"><option value="billion">Tỷ VNĐ</option><option value="million">Triệu VNĐ</option><option value="usd">USD</option></select><button type="button" class="secondary" id="clear-range" aria-label="Xóa khoảng giá" title="Xóa khoảng giá">✕</button></div>
           <select id="filter-direction" aria-label="Lọc hướng"></select><input id="filter-view" placeholder="View..." aria-label="Lọc view">
@@ -35,45 +35,6 @@
       <p class="muted-text">Trên điện thoại, mở bảng chia sẻ rồi chọn Zalo. Nếu trình duyệt không hỗ trợ, hãy sao chép nội dung và mở Zalo.</p>
       <div class="dialog-actions"><button class="secondary" id="copy-zalo">Sao chép</button><button class="primary" id="share-zalo">Chia sẻ ↗</button></div>
     </section>
-  <section id="data-page" hidden>
-    <div class="d-bar">
-      <button type="button" class="primary d-btn" id="d-import-btn">＋ Nhập Excel</button>
-      <button type="button" class="secondary d-btn" id="d-price-btn">↻ Cập nhật giá</button>
-      <input type="file" id="d-file" accept=".xlsx,.xls,.csv" hidden>
-      <input type="file" id="d-price-file" accept=".xlsx,.xls,.csv" hidden>
-      <div class="d-search-wrap"><input id="d-q" placeholder="Tìm tên, SĐT, mã căn, giá"><button type="button" id="d-q-clear" aria-label="Xoá từ khoá" title="Xoá tìm kiếm" hidden>✕</button></div>
-      <button type="button" class="d-danger-btn" id="d-clear">⚠ Xoá data</button>
-    </div>
-    <div id="d-projects" class="d-projects"></div>
-    <p id="d-sum"></p>
-    <div id="d-list"></div>
-    <div id="d-pager"></div>
-  </section>
-  <dialog id="d-edit-dlg">
-    <form id="d-edit-form">
-      <div class="dialog-head"><h2>Sửa dòng Data</h2><button type="button" class="icon-btn close-btn" id="d-edit-close" aria-label="Đóng">✕</button></div>
-      <div class="form-grid">
-        <label class="full">Dự án / khu<input name="project" placeholder="VD: Empire City"></label>
-        <label>Mã căn<input name="code" placeholder="VD: A.01.01"></label>
-        <label>Giá<input name="price" placeholder="VD: 12 tỷ"></label>
-        <label class="full">Tên<input name="name" placeholder="Tên chủ nhà"></label>
-        <label class="full">SĐT<input name="phone" placeholder="0901234567 (nhiều số ngăn bằng dấu ,)"></label>
-      </div>
-      <div class="dialog-actions">
-        <button type="button" class="danger" id="d-edit-del" style="margin-right:auto">Xoá dòng</button>
-        <button type="button" class="secondary" id="d-edit-cancel">Hủy</button>
-        <button class="primary" type="submit">Lưu thay đổi</button>
-      </div>
-    </form>
-  </dialog>
-  <dialog id="d-proj-dlg">
-    <form id="d-proj-form">
-      <div class="dialog-head"><h2 id="d-proj-title">Chọn dự án</h2><button type="button" class="icon-btn close-btn" id="d-proj-close" aria-label="Đóng">✕</button></div>
-      <label class="d-proj-field">Dự án / khu<select id="d-import-project"></select></label>
-      <label class="d-proj-field">Hoặc nhập tên dự án mới<input id="d-import-new" placeholder="VD: Sunwah Pearl, Vinhomes..."></label>
-      <div class="dialog-actions"><button type="button" class="secondary" id="d-proj-cancel">Hủy</button><button class="primary" type="submit">Chọn file Excel</button></div>
-    </form>
-  </dialog>
   <section id="fb-page" hidden>
     <div class="fb-grid">
       <div class="draft-panel">
@@ -87,7 +48,7 @@
       <div class="draft-panel">
         <div class="section-head"><h2>Nhóm Facebook</h2><button type="button" class="link-btn" id="fb-check-all" style="margin:0">Chọn tất cả</button></div>
         <form id="fb-group-form" class="fb-group-form">
-          <input id="fb-group-name" placeholder="Tên nhóm (VD: Cư dân Metropole)" required>
+          <input id="fb-group-name" placeholder="Tên nhóm (VD: Mua bán nhà Quận 2)" required>
           <input id="fb-group-url" type="url" placeholder="https://www.facebook.com/groups/..." required>
           <button class="secondary" type="submit">＋ Thêm nhóm</button>
         </form>
@@ -122,14 +83,9 @@
     </div>
     <details class="paste-box"><summary>Dán tin để điền nhanh</summary><textarea id="paste-text" rows="4" placeholder="Dán nội dung tin..."></textarea><div class="paste-actions"><button type="button" class="secondary" id="parse">Điền vào biểu mẫu</button><button type="button" class="primary" id="parse-ai">✨ Điền bằng AI</button></div><p id="ai-status" role="status" hidden></p><small>Kiểm tra lại các trường trước khi lưu.</small></details>
     <div class="form-grid">
-      <label>Loại hình *<select name="type"><option>Chung cư</option><option>Nhà phố</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select></label>
+      <label>Loại hình *<select name="type"><option>Nhà phố</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select></label>
       <label>Giao dịch *<select name="deal"><option>Bán</option><option>Thuê</option></select></label>
-      <div id="apt-fields" class="full form-grid">
-        <label>Dự án *<select name="project"></select></label><label>Khu / tháp *<select name="tower"></select></label>
-        <label class="full">Mã căn *<input name="code" placeholder="A.10.11 hoặc A1-10-11"></label>
-        <label>Diện tích (m²) *<input name="aptArea" inputmode="decimal"></label>
-      </div>
-      <div id="land-fields" class="full form-grid" hidden>
+      <div id="land-fields" class="full form-grid">
         <label>DT công nhận (m²) *<input name="area" inputmode="decimal"></label><label>DT thực tế (m²)<input name="actualArea" inputmode="decimal"></label>
         <label>Ngang (m) *<input name="width" inputmode="decimal"></label><label>Dài (m) *<input name="length" inputmode="decimal"></label>
         <label class="full">Kết cấu<input name="structure" placeholder="VD: Hầm 7 tầng"></label>

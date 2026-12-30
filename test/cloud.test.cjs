@@ -84,18 +84,6 @@ test('cloud session, photos and listing round trip',async()=>{
   await request('/api/settings','PUT',{contact:'test',groups:[]});
   assert.equal((await request('/api/settings')).result.contact,'test');
 });
-test('data import, price overwrite, and project delete',async()=>{
-  const imp=await request('/api/data','POST',{project:'Empire City',rows:[{name:'A',phone:'0901234567',code:'T1.01.01',price:'10 tỷ'}]});
-  assert.equal(imp.status,200);
-  assert.equal(imp.result.count,1);
-  const priceUp=await request('/api/data','POST',{mode:'prices',project:'Empire City',rows:[{code:'T1.01.01',price:'12 tỷ'}]});
-  assert.equal(priceUp.result.updated,1);
-  const rows=(await request('/api/data')).result;
-  assert.equal(rows[0].price,'12 tỷ');
-  assert.equal(rows[0].name,'A');
-  await request('/api/data?project=Empire%20City','DELETE');
-  assert.equal((await request('/api/data')).result.length,0);
-});
 test('parse-ai graceful fallback and fb-queue lifecycle',async()=>{
   delete process.env.GEMINI_API_KEY;
   assert.equal((await request('/api/parse-ai','POST',{text:'Bán nhà'})).status,503);

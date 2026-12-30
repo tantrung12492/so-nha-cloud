@@ -23,50 +23,6 @@ import time
 import urllib.error
 import urllib.request
 
-OPENERS = [
-    "",
-    "Gửi anh/chị tham khảo căn này ạ:\n",
-    "Cập nhật giỏ hàng mới bên em:\n",
-    "Có căn đang sẵn giao dịch, chia sẻ cả nhà:\n",
-    "Anh/chị quan tâm xem nhanh thông tin nhé:\n",
-]
-
-CLOSERS = [
-    "",
-    "\nAnh/chị cần xem nhà thực tế nhắn em nhé.",
-    "\nInbox hoặc gọi em để nhận thêm hình chi tiết ạ.",
-    "\nHỗ trợ xem nhà linh hoạt, cảm ơn cả nhà đã xem tin.",
-    "\nChi tiết pháp lý & giá tốt anh/chị liên hệ trực tiếp em nha.",
-]
-
-
-def randomize_text(raw: str) -> str:
-    """Add subtle, natural variation without altering core property facts."""
-    body = raw.strip()
-    for op in OPENERS:
-        t = op.strip()
-        if t and body.startswith(t):
-            body = body[len(t):].strip()
-            break
-    for cl in CLOSERS:
-        t = cl.strip()
-        if t and body.endswith(t):
-            body = body[:-len(t)].strip()
-            break
-    opener = random.choice(OPENERS)
-    closer = random.choice(CLOSERS)
-    bullet = random.choice(["• ", "- ", "▪ "])
-    lines = []
-    for line in body.splitlines():
-        for old_b in ("• ", "- ", "▪ "):
-            if line.startswith(old_b):
-                line = bullet + line[len(old_b):]
-                break
-        lines.append(line)
-    body = "\n".join(lines)
-    return f"{opener}{body}{closer}".strip()
-
-
 def api_call(base_url: str, path: str, method: str = "GET", data=None, token: str = ""):
     url = base_url.rstrip("/") + path
     headers = {"Content-Type": "application/json"}
@@ -86,11 +42,50 @@ def login(base_url: str, email: str, password: str) -> str:
     return token
 
 
-def build_image_url_map(base_url: str, token: str) -> dict:
+POSTED_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fb_posted.log")
+
+
+def load_posted() -> set:
+    try:
+        with open(POSTED_LOG, encoding="utf-8") as fp:
+            return {line.strip() for line in fp if line.strip()}
+    except FileNotFoundError:
+        return set()
+
+
+def remember_posted(item_id: str) -> None:
+    with open(POSTED_LOG, "a", encoding="utf-8") as fp:
+        fp.write(item_id + "\n")
+
+
+class Session:
+    """Giữ token, tự đăng nhập lại khi hết hạn (401)."""
+
+    def __init__(self, base_url: str, email: str, password: str):
+        self.base_url, self.email, self.password = base_url, email, password
+        self.token = login(base_url, email, password)
+
+    def call(self, path: str, method: str = "GET", data=None):
+        try:
+            return api_call(self.base_url, path, method, data, self.token)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 401:
+                raise
+            self.token = login(self.base_url, self.email, self.password)
+            return api_call(self.base_url, path, method, data, self.token)
+
+    def set_status(self, item_id: str, status: str, error: str = "") -> None:
+        try:
+            self.call(f"/api/fb-queue/{item_id}", "PUT", {"status": status, "error": error})
+        except Exception as exc:  # noqa: BLE001
+            print(f"  (Chưa cập nhật được trạng thái: {exc})", file=sys.stderr)
+
+
+def build_image_url_map(session: "Session") -> dict:
     """Fetch signed image URLs from /api/listings into memory (no disk cache)."""
     url_map = {}
     try:
-        rows = api_call(base_url, "/api/listings", token=token)
+        rows = session.call("/api/listings")
         for row in rows:
             refs = row.get("imageRefs") or []
             urls = row.get("images") or []
@@ -180,25 +175,28 @@ def main() -> int:
         print("Thiếu biến môi trường SONHA_URL, SONHA_EMAIL hoặc SONHA_PASSWORD.", file=sys.stderr)
         return 1
 
-    token = login(base_url, email, password)
-    queue = api_call(base_url, "/api/fb-queue", token=token)
+    session = Session(base_url, email, password)
+    queue = session.call("/api/fb-queue")
     pending = [item for item in queue if item.get("status") == "pending"]
+    posted = load_posted()
+    if not args.dry_run:
+        # Bài đã gửi lên FB nhưng lần trước chưa báo được: chỉ đánh dấu, không đăng lại
+        for item in [i for i in pending if i["id"] in posted]:
+            session.set_status(item["id"], "done")
+    pending = [i for i in pending if i["id"] not in posted]
     if not pending:
         print("Không có bài nào trong hàng đợi.")
         return 0
 
-    url_map = build_image_url_map(base_url, token)
+    url_map = build_image_url_map(session)
     print(f"Tìm thấy {len(pending)} bài chờ đăng (delay random {min_delay}-{max_delay}s).")
 
-    use_random = os.environ.get("FB_RANDOMIZE", "0") == "1"
     if args.dry_run:
         for idx, item in enumerate(pending, start=1):
             p = item.get("payload", {})
-            raw_text = p.get("text", "")
-            varied = randomize_text(raw_text) if use_random else raw_text
             img_count = len([r for r in (p.get("imageRefs") or []) if r in url_map])
             print(f"[{idx}/{len(pending)}] {p.get('groupName') or p.get('groupUrl')} ({img_count} ảnh)")
-            print(varied)
+            print(p.get("text", ""))
             print("-" * 40)
             if idx < len(pending):
                 wait_s = random.randint(min_delay, max_delay)
@@ -223,8 +221,6 @@ def main() -> int:
                 item_id = item["id"]
                 p = item.get("payload", {})
                 group_url = p.get("groupUrl", "")
-                raw_text = p.get("text", "")
-                varied = randomize_text(raw_text) if use_random else raw_text
                 print(f"[{idx}/{len(pending)}] Đang xử lý: {p.get('groupName') or group_url}")
                 posted_ok = False
                 try:
@@ -233,18 +229,14 @@ def main() -> int:
                         image_files = download_temp_images(p.get("imageRefs") or [], url_map, img_dir)
                         if image_files:
                             print(f"  -> Đã tải {len(image_files)} ảnh tạm (sẽ tự xoá sau khi đăng).")
-                        post_to_group(page, group_url, varied, image_files, dry_run=False)
-                    api_call(base_url, f"/api/fb-queue/{item_id}", "PUT", {"status": "done"}, token)
+                        post_to_group(page, group_url, p.get("text", ""), image_files, dry_run=False)
                     posted_ok = True
+                    remember_posted(item_id)
+                    session.set_status(item_id, "done")
                     print("  -> Thành công (đã xoá ảnh tạm).")
                 except Exception as exc:  # noqa: BLE001
-                    api_call(
-                        base_url,
-                        f"/api/fb-queue/{item_id}",
-                        "PUT",
-                        {"status": "failed", "error": str(exc)},
-                        token,
-                    )
+                    if not posted_ok:
+                        session.set_status(item_id, "failed", str(exc))
                     print(f"  -> Lỗi: {exc}", file=sys.stderr)
 
                 if idx < len(pending):

@@ -25,12 +25,6 @@ Có thể chạy bằng PowerShell từ thư mục này với `npm install` (l�
 
 Vercel và Supabase có các gói và giới hạn riêng. Vercel Hobby dành cho cá nhân/phi thương mại. Kiểm tra giá hiện hành trước khi dùng cho công việc.
 
-## Chuyển dữ liệu từ laptop
-
-Dữ liệu local và cloud tách riêng. Sau khi đã triển khai và kiểm tra đăng nhập, có thể nhập bản sao local bằng lệnh `npm run import:local`. Đặt tạm `SONHA_IMPORT_URL` (URL app cloud), `SONHA_IMPORT_EMAIL` và `SONHA_IMPORT_PASSWORD` trong tệp `.env` cục bộ. Mặc định đọc `data/listings.json`, hoặc đặt `SONHA_IMPORT_FILE` để chọn tệp khác. Xóa các thông tin nhập tạm khỏi `.env` sau khi xong.
-
-Lệnh này tạo bản ghi mới và tải ảnh lên, không xóa dữ liệu gốc. Chạy lại sẽ tạo bản trùng. Nếu lỗi giữa chừng, kiểm tra các bản đã nhập trước khi chạy lại.
-
 ## Thử cloud từ localhost
 
 Sao chép `.env.example` thành `.env`, điền các giá trị Supabase và đổi `SONHA_MODE=cloud`. Chạy `npm start`, mở http://localhost:3002 và đăng nhập. Dữ liệu lúc này dùng dự án Supabase đã chọn. Đổi lại `SONHA_MODE=local` và khởi động lại để dùng dữ liệu laptop.
