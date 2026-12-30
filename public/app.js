@@ -325,7 +325,8 @@ function detail(x) {
         (clean.length>=9&&!clean.startsWith('02')?'<a class="zalo-btn" href="https://zalo.me/'+clean+'" target="_blank" rel="noopener">Zalo</a>':'')+'</div>';
     }).join(''):'<div class="phone-row"><strong>Chưa nhập</strong></div>')+'</div>'+
     (x.notes?'<div class="private-box"><small>Ghi chú</small><p>'+esc(x.notes)+'</p></div>':'');
-  if(x.lat!=null) $('#detail-body').insertAdjacentHTML('beforeend','<p><a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">📍 Chỉ đường</a></p>');
+  if(x.lat!=null) $('#detail-body').insertAdjacentHTML('beforeend','<p><a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">📍 Chỉ đường</a> <button type="button" class="mini-btn" id="share-loc">Share vị trí</button></p>');
+  if(x.lat!=null) $('#share-loc').onclick=()=>shareLocation(x);
   for(const btn of $('#detail-body').querySelectorAll('[data-show]')) btn.onclick=()=>{
     const p=phones[Number(btn.dataset.show)], shownNow=btn.classList.toggle('revealed');
     btn.previousElementSibling.textContent=shownNow?p:'***'+p.slice(-3);
@@ -721,6 +722,13 @@ $('#fb-tab').onclick=()=>page('fb');
 
 // Bản đồ: ghim các căn đang lọc ở Giỏ hàng (ẩn căn đã giao dịch)
 const directionsUrl=x=>'https://www.google.com/maps/dir/?api=1&destination='+Number(x.lat)+','+Number(x.lng);
+// Chỉ gửi link toạ độ, không kèm thông tin căn hay SĐT
+async function shareLocation(x) {
+  const url='https://www.google.com/maps?q='+Number(x.lat)+','+Number(x.lng);
+  if(navigator.share) { try { await navigator.share({url}); return; } catch(err) { if(err.name==='AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); alert('Đã copy link vị trí:\n'+url); }
+  catch { prompt('Copy link vị trí:',url); }
+}
 const LEAFLET='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet';
 let map, pins, leafletReady;
 function loadLeaflet() {
@@ -746,8 +754,9 @@ async function showMap() {
   for(const x of placed) {
     const icon=L.divIcon({className:'',iconSize:[0,0],html:'<span class="pin'+(x.deal==='Thuê'?' rent':'')+'">'+esc(priceLabel(x))+(num(x.width)&&num(x.length)?'<span class="dim"> · '+esc(fmt(x.width)+'×'+fmt(x.length))+'</span>':'')+'</span>'});
     const box=document.createElement('div');
-    box.innerHTML='<b>'+esc(title(x))+'</b><br>'+esc(priceLabel(x))+' · '+esc(fmt(x.area))+'m²<br><button type="button" class="mini-btn">Xem căn</button> <a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">Chỉ đường</a>';
+    box.innerHTML='<b>'+esc(title(x))+'</b><br>'+esc(priceLabel(x))+' · '+esc(fmt(x.area))+'m²<br><button type="button" class="mini-btn">Xem căn</button> <button type="button" class="mini-btn share">Share vị trí</button> <a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">Chỉ đường</a>';
     box.querySelector('button').onclick=()=>detail(x);
+    box.querySelector('.share').onclick=()=>shareLocation(x);
     L.marker([x.lat,x.lng],{icon}).bindPopup(box).addTo(pins);
   }
   if(placed.length) map.fitBounds(placed.map(x=>[x.lat,x.lng]),{padding:[40,40],maxZoom:16});
