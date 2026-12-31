@@ -23,9 +23,9 @@
           <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
           <button type="button" id="adv-toggle">Bộ lọc nâng cao ▾</button><div class="ranges"><span class="range-pair"><b>DT m²</b><input id="min-area" inputmode="decimal" placeholder="từ" aria-label="DT m² từ"><input id="max-area" inputmode="decimal" placeholder="đến" aria-label="DT m² đến"></span><span class="range-pair"><b>Ngang</b><input id="min-width" inputmode="decimal" placeholder="từ" aria-label="Ngang từ"><input id="max-width" inputmode="decimal" placeholder="đến" aria-label="Ngang đến"></span><span class="range-pair"><b>Dài</b><input id="min-length" inputmode="decimal" placeholder="từ" aria-label="Dài từ"><input id="max-length" inputmode="decimal" placeholder="đến" aria-label="Dài đến"></span></div>
         </div>
-        <div class="import-bar"><button type="button" class="secondary" id="import-btn">⬆ Nhập file</button><button type="button" class="secondary" id="import-undo" hidden>🗑 Xoá tin đã nhập</button><input type="file" id="import-file" accept=".json,application/json" hidden></div>
+        <div class="import-bar"><span id="list-count"></span><button type="button" class="secondary" id="import-btn">⬆ Nhập file</button><button type="button" class="secondary" id="import-undo" hidden>🗑 Xoá tin đã nhập</button><input type="file" id="import-file" accept=".json,application/json" hidden></div>
         <div id="cards" class="cards"></div>
-        <nav id="pager" aria-label="Chuyển trang" hidden><button type="button" class="secondary" id="pager-prev">← Trước</button><span id="pager-info"></span><button type="button" class="secondary" id="pager-next">Sau →</button></nav>
+        <nav id="pager" aria-label="Chuyển trang" hidden><button type="button" class="secondary" id="pager-first" aria-label="Về trang 1">« 1</button><button type="button" class="secondary" id="pager-prev">← Trước</button><select id="pager-page" aria-label="Chọn trang"></select><button type="button" class="secondary" id="pager-next">Sau →</button></nav>
         <button type="button" id="clean-photos" class="link-btn">Dọn ảnh thừa</button>
       </section>
       <button class="primary" id="add" aria-label="Thêm sản phẩm">＋<span> Thêm sản phẩm</span></button>
@@ -116,7 +116,7 @@
   </form></dialog>
   <dialog id="gallery-dialog"><div class="dialog-head"><h2>Hình ảnh sản phẩm</h2><button class="icon-btn close-btn" id="gallery-close" aria-label="Đóng">✕</button></div>
     <img id="gallery-image" alt="Ảnh sản phẩm"><div class="gallery-controls"><button class="secondary" id="gallery-prev">← Trước</button><span id="gallery-count"></span><button class="secondary" id="gallery-next">Sau →</button></div>
-    <div id="gallery-thumbs" class="gallery-thumbs"></div><div class="dialog-actions"><button class="primary" id="download-all">↓ Tải toàn bộ ảnh</button></div>
+    <div id="gallery-thumbs" class="gallery-thumbs"></div><div class="dialog-actions"><button type="button" class="secondary" id="gallery-delete">🗑 Xoá ảnh này</button><button class="primary" id="download-all">↓ Tải toàn bộ ảnh</button></div>
   </dialog>
   <dialog id="delete-dialog"><h2>Chắc chắn xóa sản phẩm?</h2><p class="muted-text">Sản phẩm và hình ảnh sẽ bị xóa khỏi giỏ hàng.</p><div class="dialog-actions"><button class="secondary" id="delete-cancel">Hủy</button><button class="danger" id="delete-confirm">Xóa sản phẩm</button></div></dialog>
   <dialog id="zoom" aria-label="Phóng to ảnh"><div id="zoom-bar"><span id="zoom-count"></span><button type="button" id="zoom-out" aria-label="Thu nhỏ">−</button><button type="button" id="zoom-in" aria-label="Phóng to">＋</button><button type="button" id="zoom-close">Đóng</button></div><div id="zoom-stage"><img id="zoom-img" alt="Ảnh sản phẩm" draggable="false"></div><div id="zoom-nav"><button type="button" id="zoom-prev">← Trước</button><button type="button" id="zoom-next">Sau →</button></div></dialog>

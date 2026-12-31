@@ -514,3 +514,14 @@ dialog[open]{animation-duration:.28s}
 #pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0 70px;font-size:14px}
 #pager[hidden],.import-bar [hidden]{display:none}
 #pager button:disabled{opacity:.4}
+
+.card .feature{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list-count{margin-right:auto;align-self:center;font-size:13px;color:#42647b}
+#pager{flex-wrap:wrap;gap:8px}
+#pager-page{width:auto;padding:9px 8px}
+.thumb-wrap{position:relative;display:inline-block}
+.thumb-x{position:absolute;top:-5px;right:-5px;width:22px;height:22px;min-height:0;padding:0;border:2px solid #fff;border-radius:50%;background:#d93025;color:#fff;font-size:11px;line-height:1;cursor:pointer}
+#gallery-delete{color:#b32935}
+#gallery-delete[hidden]{display:none}
+.download-photos,#download-all{background:linear-gradient(100deg,#0877b8,#7c5cff,#e0569b);color:#fff;border:0;font-weight:700;box-shadow:0 3px 12px #7c5cff66}
+.download-photos{padding:8px 16px;border-radius:999px}

@@ -107,11 +107,13 @@ function render() {
   if(sig!==pageSig) { pageSig=sig; pageNo=1; }
   const pageCount=Math.max(1,Math.ceil(filtered.length/PER_PAGE)); pageNo=Math.min(pageNo,pageCount);
   $('#pager').hidden=pageCount<2;
-  $('#pager-info').textContent='Trang '+pageNo+'/'+pageCount+' · '+filtered.length+' căn';
+  $('#pager-page').innerHTML=Array.from({length:pageCount},(_,i)=>'<option value="'+(i+1)+'">Trang '+(i+1)+'/'+pageCount+'</option>').join('');$('#pager-page').value=pageNo;
+  $('#list-count').textContent=filtered.length?'Đang xem '+((pageNo-1)*PER_PAGE+1)+'–'+Math.min(pageNo*PER_PAGE,filtered.length)+' / '+filtered.length+' căn':'0 căn';
+  $('#pager-first').disabled=pageNo===1;
   $('#pager-prev').disabled=pageNo===1; $('#pager-next').disabled=pageNo===pageCount;
   $('#import-undo').hidden=!items.some(x=>x.sourceId);
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
-  $('#cards').innerHTML=filtered.length ? filtered.slice((pageNo-1)*PER_PAGE,pageNo*PER_PAGE).map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
+  $('#cards').innerHTML=filtered.length ? filtered.slice((pageNo-1)*PER_PAGE,pageNo*PER_PAGE).map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).filter(v=>String(v).length<=40).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
   filterBadge();
   if(!$('#map-page').hidden) showMap().catch(err=>toast(err.message));
@@ -169,11 +171,13 @@ function renderEditorGallery() {
   const el=$('#editor-gallery');
   if(!photos.length){el.hidden=true;el.innerHTML='';return;}
   el.hidden=false;
-  const visible=photos.length>4?3:photos.length;
-  el.innerHTML='<div class="thumb-strip">'+photos.slice(0,visible).map((p,i)=>'<button type="button" class="thumb" data-gallery="'+i+'"><img src="'+esc(p)+'" alt="Ảnh '+(i+1)+'"></button>').join('')+
-    (photos.length>4?'<button type="button" class="thumb more-photos" data-gallery="'+visible+'">+'+(photos.length-visible)+'</button>':'')+'</div><button type="button" class="mini-btn download-photos">↓ Tải toàn bộ ảnh</button>';
+  const visible=photos.length;
+  el.innerHTML='<div class="thumb-strip">'+photos.slice(0,visible).map((p,i)=>'<button type="button" class="thumb" data-gallery="'+i+'"><img src="'+esc(p)+'" alt="Ảnh '+(i+1)+'"></button>').map((t,i)=>'<span class="thumb-wrap">'+t+'<button type="button" class="thumb-x" data-del="'+i+'" aria-label="Xoá ảnh '+(i+1)+'">✕</button></span>').join('')+
+    (photos.length>visible?'<button type="button" class="thumb more-photos" data-gallery="'+visible+'">+'+(photos.length-visible)+'</button>':'')+'</div><button type="button" class="mini-btn download-photos">↓ Tải toàn bộ ảnh</button>';
 }
 $('#editor-gallery').onclick=async e=>{
+  const del=e.target.closest('[data-del]');
+  if(del) return removePhoto(Number(del.dataset.del));
   const thumb=e.target.closest('[data-gallery]');
   if(thumb)openGallery(photos,Number(thumb.dataset.gallery));
   if(e.target.closest('.download-photos'))try{await downloadPhotos(photos);}catch{toast('Không tải được ảnh.');}
@@ -182,6 +186,7 @@ function openGallery(images,index) {
   galleryImages=images;galleryIndex=index;paintGallery();$('#gallery-dialog').showModal();
 }
 function paintGallery() {
+  $('#gallery-delete').hidden=galleryImages!==photos;
   $('#gallery-image').src=galleryImages[galleryIndex];$('#gallery-count').textContent=(galleryIndex+1)+' / '+galleryImages.length;
   $('#gallery-prev').disabled=galleryIndex===0;$('#gallery-next').disabled=galleryIndex===galleryImages.length-1;
   $('#gallery-thumbs').innerHTML=galleryImages.map((p,i)=>'<button class="thumb '+(i===galleryIndex?'current':'')+'" data-index="'+i+'"><img src="'+esc(p)+'" alt="Ảnh '+(i+1)+'"></button>').join('');
@@ -923,9 +928,9 @@ function importItem(r) {
   const dir=lab('Hướng nhà');
   const x={type:p.type,deal,price,priceUnit:ty?'billion':'million',address:viTriAddress(loc)||p.address.replace(/^.*?(địa chỉ|đc)\s*[:=]\s*/i,'')||'Tin '+r.maTin,
     area:p.area||so(lab('DT đất')),actualArea:p.actualArea?Number(p.actualArea):'',width:so(lab('Ngang'))||so(p.width),length:so(lab('Dài'))||so(p.length),
-    bedrooms:so(lab('Số phòng ngủ')),bathrooms:so(lab('Số toilet')),structure:p.structure||(tang?tang+' tầng':'Chưa rõ kết cấu'),
+    bedrooms:so(lab('Số phòng ngủ')),bathrooms:so(lab('Số toilet')),structure:tang?tang+' tầng':(p.structure&&p.structure.length<=40?p.structure:'Chưa rõ kết cấu'),
     direction:directions.find(d=>d.toLowerCase()===dir.toLowerCase())||p.direction,legal:p.legal,view:'',furnishing:'',
-    commission:'',rentCommission:'',notes:raw,images:[],mapLink:(r.link||raw.match(MAP_LINK)?.[0]||'').replace(/[).,;\]]+$/,''),ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
+    commission:'',rentCommission:'',notes:raw,images:(r.anh||[]).slice(0,12),mapLink:(r.link||raw.match(MAP_LINK)?.[0]||'').replace(/[).,;\]]+$/,''),ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
   if(x.area!=='') x.area=Number(x.area);
   x[deal==='Bán'?'commission':'rentCommission']=so(r.phiMG);
   x.title=title(x); return x;
@@ -936,20 +941,24 @@ $('#import-file').onchange=async e=>{
   try {
     const rows=JSON.parse(await file.text()); if(!Array.isArray(rows)) throw Error();
     await refresh();
-    const seen=new Set(items.map(x=>x.sourceId)), batch=new Date().toISOString(), list=[]; let noPrice=0, dup=0;
+    const seen=new Set(items.map(x=>x.sourceId)), batch=new Date().toISOString(), list=[]; let noPrice=0, dup=0; const addPhotoTo=[];
     for(const r of rows) {
       if(!r.maTin) continue;
       const x=importItem(r);
-      if(seen.has(x.sourceId)) dup++; else if(!x.price) noPrice++; else {seen.add(x.sourceId);x.importBatch=batch;list.push(x);}
+      const old=items.find(v=>v.sourceId===x.sourceId);
+      if(old&&x.images.length&&!old.images?.length) addPhotoTo.push({...old,images:x.images});
+      else if(seen.has(x.sourceId)) dup++; else if(!x.price) noPrice++; else {seen.add(x.sourceId);x.importBatch=batch;list.push(x);}
     }
-    if(!list.length) return alert('Không có tin mới. Trùng: '+dup+', thiếu giá: '+noPrice+'.');
-    if(!confirm('Nhập '+list.length+' tin mới?\nBỏ qua '+dup+' tin trùng, '+noPrice+' tin thiếu giá.')) return;
+    if(!list.length&&!addPhotoTo.length) return alert('Không có tin mới. Trùng: '+dup+', thiếu giá: '+noPrice+'.');
+    if(!confirm('Nhập '+list.length+' tin mới, thêm ảnh cho '+addPhotoTo.length+' tin đã có?\nBỏ qua '+dup+' tin trùng, '+noPrice+' tin thiếu giá.')) return;
     button.disabled=true; let ok=0, fail=0;
     for(const x of list.reverse()) {
       try { await api('POST',null,x); ok++; } catch { fail++; }
       button.textContent='Đang nhập '+(ok+fail)+'/'+list.length;
     }
-    await refresh(); alert('Đã nhập '+ok+' tin'+(fail?', lỗi '+fail+' tin (chọn lại file để thử tiếp).':'.'));
+    let pics=0;
+    for(const x of addPhotoTo) { button.textContent='Đang thêm ảnh '+(pics+fail+1)+'/'+addPhotoTo.length; try { await api('PUT',x.id,x); pics++; } catch { fail++; } }
+    await refresh(); alert((pics?'Đã thêm ảnh cho '+pics+' tin. ':'')+'Đã nhập '+ok+' tin'+(fail?', lỗi '+fail+' tin (chọn lại file để thử tiếp).':'.'));
   } catch { alert('File không đọc được. Chọn đúng file tin-da-lay.json.'); }
   finally { button.disabled=false; button.textContent='⬆ Nhập file'; }
 };
@@ -970,3 +979,15 @@ $('#import-undo').onclick=async()=>{
 const turnPage=step=>{pageNo+=step;render();$('.import-bar').scrollIntoView();};
 $('#pager-prev').onclick=()=>turnPage(-1);
 $('#pager-next').onclick=()=>turnPage(1);
+
+function removePhoto(i) {
+  if(!confirm('Xoá ảnh '+(i+1)+'? Bấm "Lưu sản phẩm" thì mới xoá hẳn.')) return false;
+  photos.splice(i,1); showPhotos(); renderEditorGallery(); return true;
+}
+$('#gallery-delete').onclick=()=>{
+  if(!removePhoto(galleryIndex)) return;
+  if(!photos.length) return $('#gallery-dialog').close();
+  galleryIndex=Math.min(galleryIndex,photos.length-1); paintGallery();
+};
+$('#pager-first').onclick=()=>turnPage(1-pageNo);
+$('#pager-page').onchange=e=>turnPage(Number(e.target.value)-pageNo);
