@@ -913,6 +913,18 @@ zStage.onpointermove=e=>{if(zDrag){zStage.scrollLeft=zDrag.x-e.clientX;zStage.sc
 zStage.onpointerup=zStage.onpointercancel=()=>zDrag=null;
 
 // Nhập file tin-da-lay.json
+// Đổi link ảnh công ty thành ảnh thu nhỏ; ảnh nào lỗi thì bỏ, đếm lại để báo
+async function loadPhotos(x,miss) {
+  const out=[];
+  for(const url of x.images) {
+    try {
+      const r=await fetch('/api/company-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+      if(!r.ok) throw Error();
+      out.push(await resize(await (await fetch((await r.json()).data)).blob()));
+    } catch { miss.n++; }
+  }
+  x.images=out;
+}
 function viTriAddress(s) {
   const lines=String(s).split('\n').map(l=>l.trim()).filter(Boolean);
   const get=n=>lines.map(l=>l.match(new RegExp('^'+n+'\\s*:\\s*(.+)$','i'))?.[1]).find(Boolean)||'';
@@ -930,7 +942,7 @@ function importItem(r) {
     area:p.area||so(lab('DT đất')),actualArea:p.actualArea?Number(p.actualArea):'',width:so(lab('Ngang'))||so(p.width),length:so(lab('Dài'))||so(p.length),
     bedrooms:so(lab('Số phòng ngủ')),bathrooms:so(lab('Số toilet')),structure:tang?tang+' tầng':(p.structure&&p.structure.length<=40?p.structure:'Chưa rõ kết cấu'),
     direction:directions.find(d=>d.toLowerCase()===dir.toLowerCase())||p.direction,legal:p.legal,view:'',furnishing:'',
-    commission:'',rentCommission:'',notes:raw,images:(r.anh||[]).slice(0,12),mapLink:(r.link||raw.match(MAP_LINK)?.[0]||'').replace(/[).,;\]]+$/,''),ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
+    commission:'',rentCommission:'',notes:raw,images:(r.anhLink||[]).slice(0,12),mapLink:(r.link||raw.match(MAP_LINK)?.[0]||'').replace(/[).,;\]]+$/,''),ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
   if(x.area!=='') x.area=Number(x.area);
   x[deal==='Bán'?'commission':'rentCommission']=so(r.phiMG);
   x.title=title(x); return x;
@@ -951,14 +963,14 @@ $('#import-file').onchange=async e=>{
     }
     if(!list.length&&!addPhotoTo.length) return alert('Không có tin mới. Trùng: '+dup+', thiếu giá: '+noPrice+'.');
     if(!confirm('Nhập '+list.length+' tin mới, thêm ảnh cho '+addPhotoTo.length+' tin đã có?\nBỏ qua '+dup+' tin trùng, '+noPrice+' tin thiếu giá.')) return;
-    button.disabled=true; let ok=0, fail=0;
+    button.disabled=true; let ok=0, fail=0; const miss={n:0};
     for(const x of list.reverse()) {
-      try { await api('POST',null,x); ok++; } catch { fail++; }
+      try { await loadPhotos(x,miss); await api('POST',null,x); ok++; } catch { fail++; }
       button.textContent='Đang nhập '+(ok+fail)+'/'+list.length;
     }
     let pics=0;
-    for(const x of addPhotoTo) { button.textContent='Đang thêm ảnh '+(pics+fail+1)+'/'+addPhotoTo.length; try { await api('PUT',x.id,x); pics++; } catch { fail++; } }
-    await refresh(); alert((pics?'Đã thêm ảnh cho '+pics+' tin. ':'')+'Đã nhập '+ok+' tin'+(fail?', lỗi '+fail+' tin (chọn lại file để thử tiếp).':'.'));
+    for(const x of addPhotoTo) { button.textContent='Đang thêm ảnh '+(pics+fail+1)+'/'+addPhotoTo.length; try { await loadPhotos(x,miss); if(x.images.length) { await api('PUT',x.id,x); pics++; } } catch { fail++; } }
+    await refresh(); alert((pics?'Đã thêm ảnh cho '+pics+' tin. ':'')+(miss.n?'Không tải được '+miss.n+' ảnh. ':'')+'Đã nhập '+ok+' tin'+(fail?', lỗi '+fail+' tin (chọn lại file để thử tiếp).':'.'));
   } catch { alert('File không đọc được. Chọn đúng file tin-da-lay.json.'); }
   finally { button.disabled=false; button.textContent='⬆ Nhập file'; }
 };
@@ -982,7 +994,7 @@ $('#pager-next').onclick=()=>turnPage(1);
 
 function removePhoto(i) {
   if(!confirm('Xoá ảnh '+(i+1)+'? Bấm "Lưu sản phẩm" thì mới xoá hẳn.')) return false;
-  photos.splice(i,1); showPhotos(); renderEditorGallery(); return true;
+  photos.splice(i,1); showPhotos(); renderEditorGallery(); focusSave(); return true;
 }
 $('#gallery-delete').onclick=()=>{
   if(!removePhoto(galleryIndex)) return;
@@ -991,3 +1003,7 @@ $('#gallery-delete').onclick=()=>{
 };
 $('#pager-first').onclick=()=>turnPage(1-pageNo);
 $('#pager-page').onchange=e=>turnPage(Number(e.target.value)-pageNo);
+
+// Sau khi xoá ảnh, trỏ lại vào nút Lưu để bấm Enter là lưu
+function focusSave() { if($('#editor').open) form.querySelector('[type="submit"]').focus({preventScroll:true}); }
+$('#gallery-dialog').addEventListener('close',()=>setTimeout(focusSave));
