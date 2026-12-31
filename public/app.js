@@ -1,6 +1,8 @@
 const $ = s => document.querySelector(s);
 const form = $('#listing-form');
 const field = n => form.elements.namedItem(n);
+const PER_PAGE=20;
+let pageNo=1, pageSig='';
 let shown = [], items = [], editing = null, selected = null, deleting = null, photos = [], dealFilter = '', toastTimer;
 let settings={contact:'',groups:[]}, zaloItem=null, ownerPhones=[], galleryImages=[], galleryIndex=0;
 const directions=['Bắc','Đông Bắc','Đông','Đông Nam','Nam','Tây Nam','Tây','Tây Bắc'];
@@ -101,8 +103,15 @@ function render() {
     if(min||max) { const v=rangeValue(x,unit); if(v===null || min&&v<num(min) || max&&v>num(max)) return false; } return true;
   });
   shown=filtered;
+  const sig=[dealFilter,...[...document.querySelectorAll('.filters input,.filters select,.extra-filters input,.extra-filters select')].map(e=>e.value)].join('|');
+  if(sig!==pageSig) { pageSig=sig; pageNo=1; }
+  const pageCount=Math.max(1,Math.ceil(filtered.length/PER_PAGE)); pageNo=Math.min(pageNo,pageCount);
+  $('#pager').hidden=pageCount<2;
+  $('#pager-info').textContent='Trang '+pageNo+'/'+pageCount+' · '+filtered.length+' căn';
+  $('#pager-prev').disabled=pageNo===1; $('#pager-next').disabled=pageNo===pageCount;
+  $('#import-undo').hidden=!items.some(x=>x.sourceId);
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
-  $('#cards').innerHTML=filtered.length ? filtered.map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
+  $('#cards').innerHTML=filtered.length ? filtered.slice((pageNo-1)*PER_PAGE,pageNo*PER_PAGE).map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
   filterBadge();
   if(!$('#map-page').hidden) showMap().catch(err=>toast(err.message));
@@ -307,7 +316,7 @@ form.onsubmit=async e=>{
     const n=num(data[k]); if(!Number.isFinite(n)||n<0 || (k==='price' && n===0)){toast('Kiểm tra giá trị số ở '+k+'.');return;} data[k]=n;
   }
   data.title=title(data);
-  const src=items.find(x=>x.id===editing)?.sourceId; if(src) data.sourceId=src;
+  const old=items.find(x=>x.id===editing); for(const k of ['sourceId','importBatch']) if(old?.[k]) data[k]=old[k];
   const button=form.querySelector('[type="submit"]');saving=true;button.disabled=true;button.textContent='Đang lưu...';
   try {const out=await api(editing?'PUT':'POST',editing,data);$('#editor').close();await refresh();toast('Đã lưu sản phẩm.');
     if(out.noCoords) alert('Đã lưu, nhưng link vị trí không có toạ độ nên chưa lên bản đồ. Giữ ngón tay trên Google Maps, copy toạ độ rồi dán vào ô Link vị trí.');}catch(err){toast(err.message);}
@@ -899,18 +908,24 @@ zStage.onpointermove=e=>{if(zDrag){zStage.scrollLeft=zDrag.x-e.clientX;zStage.sc
 zStage.onpointerup=zStage.onpointercancel=()=>zDrag=null;
 
 // Nhập file tin-da-lay.json
+function viTriAddress(s) {
+  const lines=String(s).split('\n').map(l=>l.trim()).filter(Boolean);
+  const get=n=>lines.map(l=>l.match(new RegExp('^'+n+'\\s*:\\s*(.+)$','i'))?.[1]).find(Boolean)||'';
+  const street=get('Đường')||lines.find(l=>!l.includes(':'))||'', ward=get('Phường');
+  return [[get('Số nhà'),street].filter(Boolean).join(' '),ward&&'P. '+ward,get('Quận')].filter(Boolean).join(', ');
+}
 function importItem(r) {
-  const raw=String(r.chiTiet||''), p=parseListing(raw,directions);
+  const loc=String(r.viTri||''), raw=(loc?'Vị trí: '+loc.replace(/\n+/g,', ')+'\n':'')+String(r.chiTiet||''), p=parseListing(raw,directions);
   const lab=n=>(raw.match(new RegExp('^\\s*'+n+'\\s*:\\s*([^\\n]+)','mi'))||[])[1]?.trim()||'';
   const so=s=>{const m=String(s).match(/\d+(?:[.,]\d+)?/);return m?Number(m[0].replace(',','.')):'';};
   const gia=String(r.gia||'').toLowerCase(), price=so(gia)||0, ty=/t[ỷỉ]/.test(gia);
   const deal=ty||price>=200?'Bán':'Thuê', tang=so(lab('Số tầng'));
   const dir=lab('Hướng nhà');
-  const x={type:p.type,deal,price,priceUnit:ty?'billion':'million',address:p.address.replace(/^.*?(địa chỉ|đc)\s*[:=]\s*/i,'')||'Tin '+r.maTin,
+  const x={type:p.type,deal,price,priceUnit:ty?'billion':'million',address:viTriAddress(loc)||p.address.replace(/^.*?(địa chỉ|đc)\s*[:=]\s*/i,'')||'Tin '+r.maTin,
     area:p.area||so(lab('DT đất')),actualArea:p.actualArea?Number(p.actualArea):'',width:so(lab('Ngang'))||so(p.width),length:so(lab('Dài'))||so(p.length),
     bedrooms:so(lab('Số phòng ngủ')),bathrooms:so(lab('Số toilet')),structure:p.structure||(tang?tang+' tầng':'Chưa rõ kết cấu'),
     direction:directions.find(d=>d.toLowerCase()===dir.toLowerCase())||p.direction,legal:p.legal,view:'',furnishing:'',
-    commission:'',rentCommission:'',notes:raw,images:[],mapLink:'',ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
+    commission:'',rentCommission:'',notes:raw,images:[],mapLink:(r.link||raw.match(MAP_LINK)?.[0]||'').replace(/[).,;\]]+$/,''),ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
   if(x.area!=='') x.area=Number(x.area);
   x[deal==='Bán'?'commission':'rentCommission']=so(r.phiMG);
   x.title=title(x); return x;
@@ -921,11 +936,11 @@ $('#import-file').onchange=async e=>{
   try {
     const rows=JSON.parse(await file.text()); if(!Array.isArray(rows)) throw Error();
     await refresh();
-    const seen=new Set(items.map(x=>x.sourceId)), list=[]; let noPrice=0, dup=0;
+    const seen=new Set(items.map(x=>x.sourceId)), batch=new Date().toISOString(), list=[]; let noPrice=0, dup=0;
     for(const r of rows) {
       if(!r.maTin) continue;
       const x=importItem(r);
-      if(seen.has(x.sourceId)) dup++; else if(!x.price) noPrice++; else {seen.add(x.sourceId);list.push(x);}
+      if(seen.has(x.sourceId)) dup++; else if(!x.price) noPrice++; else {seen.add(x.sourceId);x.importBatch=batch;list.push(x);}
     }
     if(!list.length) return alert('Không có tin mới. Trùng: '+dup+', thiếu giá: '+noPrice+'.');
     if(!confirm('Nhập '+list.length+' tin mới?\nBỏ qua '+dup+' tin trùng, '+noPrice+' tin thiếu giá.')) return;
@@ -938,3 +953,20 @@ $('#import-file').onchange=async e=>{
   } catch { alert('File không đọc được. Chọn đúng file tin-da-lay.json.'); }
   finally { button.disabled=false; button.textContent='⬆ Nhập file'; }
 };
+
+$('#import-undo').onclick=async()=>{
+  const button=$('#import-undo'), imported=items.filter(x=>x.sourceId);
+  const last=imported.map(x=>x.importBatch||'').sort().pop();
+  const list=imported.filter(x=>(x.importBatch||'')===last);
+  if(!list.length || !confirm('Xoá '+list.length+' tin '+(last?'của lần nhập gần nhất':'đã nhập từ file')+'?\nCả tin bạn đã sửa sau khi nhập cũng bị xoá. Không hoàn tác được.')) return;
+  button.disabled=true; let done=0, fail=0;
+  for(const x of list) {
+    try { await api('DELETE',x.id); done++; } catch { fail++; }
+    button.textContent='Đang xoá '+(done+fail)+'/'+list.length;
+  }
+  button.disabled=false; button.textContent='🗑 Xoá tin đã nhập';
+  await refresh(); toast('Đã xoá '+done+' tin'+(fail?', lỗi '+fail:'')+'.');
+};
+const turnPage=step=>{pageNo+=step;render();$('.import-bar').scrollIntoView();};
+$('#pager-prev').onclick=()=>turnPage(-1);
+$('#pager-next').onclick=()=>turnPage(1);

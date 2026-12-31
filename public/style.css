@@ -508,3 +508,9 @@ dialog[open]{animation-duration:.28s}
 /* Nút nhập file: góc phải, ngay trên danh sách căn */
 .import-bar{display:flex;justify-content:flex-end;margin:0 0 10px}
 .import-bar button{font-size:13px;padding:8px 14px}
+
+.import-bar{gap:8px;flex-wrap:wrap}
+#import-undo{color:#b32935}
+#pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0 70px;font-size:14px}
+#pager[hidden],.import-bar [hidden]{display:none}
+#pager button:disabled{opacity:.4}
