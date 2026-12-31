@@ -112,6 +112,7 @@ function render() {
   $('#pager-page').innerHTML=Array.from({length:pageCount},(_,i)=>'<option value="'+(i+1)+'">Trang '+(i+1)+'/'+pageCount+'</option>').join('');$('#pager-page').value=pageNo;
   $('#list-count').textContent=filtered.length?'Đang xem '+((pageNo-1)*PER_PAGE+1)+'–'+Math.min(pageNo*PER_PAGE,filtered.length)+' / '+filtered.length+' căn':'0 căn';
   $('#pager-first').disabled=pageNo===1;
+  $('#filter-done').textContent='✓ Xem '+filtered.length+' căn';
   $('#pager-prev').disabled=pageNo===1; $('#pager-next').disabled=pageNo===pageCount;
   $('#import-undo').hidden=!items.some(x=>x.sourceId);
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
@@ -965,7 +966,7 @@ $('#import-file').onchange=async e=>{
     }
     if(!list.length&&!addPhotoTo.length) return alert('Không có tin mới. Trùng: '+dup+', thiếu giá: '+noPrice+'.');
     if(!confirm('Nhập '+list.length+' tin mới, thêm ảnh cho '+addPhotoTo.length+' tin đã có?\nBỏ qua '+dup+' tin trùng, '+noPrice+' tin thiếu giá.')) return;
-    button.disabled=true; let ok=0, fail=0; const miss={n:0};
+    button.disabled=true; $('#import-undo').disabled=true; let ok=0, fail=0; const miss={n:0};
     for(const x of list.reverse()) {
       try { await loadPhotos(x,miss); await api('POST',null,x); ok++; } catch { fail++; }
       button.textContent='Đang nhập '+(ok+fail)+'/'+list.length;
@@ -974,7 +975,7 @@ $('#import-file').onchange=async e=>{
     for(const x of addPhotoTo) { button.textContent='Đang thêm ảnh '+(pics+fail+1)+'/'+addPhotoTo.length; try { await loadPhotos(x,miss); if(x.images.length) { await api('PUT',x.id,x); pics++; } } catch { fail++; } }
     await refresh(); alert((pics?'Đã thêm ảnh cho '+pics+' tin. ':'')+(miss.n?'Không tải được '+miss.n+' ảnh. ':'')+'Đã nhập '+ok+' tin'+(fail?', lỗi '+fail+' tin (chọn lại file để thử tiếp).':'.'));
   } catch { alert('File không đọc được. Chọn đúng file tin-da-lay.json.'); }
-  finally { button.disabled=false; button.textContent='⬆ Nhập file'; }
+  finally { button.disabled=false; $('#import-undo').disabled=false; button.textContent='⬆ Nhập file'; }
 };
 
 $('#import-undo').onclick=async()=>{
@@ -1009,3 +1010,13 @@ $('#pager-page').onchange=e=>turnPage(Number(e.target.value)-pageNo);
 // Sau khi xoá ảnh, trỏ lại vào nút Lưu để bấm Enter là lưu
 function focusSave() { if($('#editor').open) form.querySelector('[type="submit"]').focus({preventScroll:true}); }
 $('#gallery-dialog').addEventListener('close',()=>setTimeout(focusSave));
+
+// Đóng khung lọc ở giỏ hàng: bấm "Xem N căn" hoặc Enter
+function closeFilters() {
+  if(!$('#inventory-page .extra-filters.open')) return;
+  document.activeElement?.blur(); $('#filter-toggle').click(); $('.import-bar').scrollIntoView({block:'nearest'});
+}
+$('#filter-done').onclick=closeFilters;
+$('#inventory-page').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target.matches('input,select')) { e.preventDefault(); closeFilters(); }
+});

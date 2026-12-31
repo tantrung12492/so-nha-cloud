@@ -14,7 +14,7 @@
     <div id="inventory-page">
       <section>
         <div class="filters"><div class="search"><span>⌕</span><input id="search" placeholder="Tìm địa chỉ, hướng, view..."></div><select id="type" aria-label="Loại hình"><option value="">Tất cả loại hình</option><option>Nhà phố</option><option>Đất xây</option><option>Shophouse</option><option>Biệt thự</option></select><div class="segments" id="deal-filter"><button data-deal="">Tất cả</button><button data-deal="Bán">Bán</button><button data-deal="Thuê">Thuê</button></div><button class="secondary" id="reset-filters">Xoá lọc</button><button type="button" id="filter-toggle" aria-label="Mở bộ lọc" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><b id="filter-count" hidden></b></button></div>
-        <div class="extra-filters filter-toolbar" aria-label="Bộ lọc chi tiết">
+        <div class="extra-filters filter-toolbar" aria-label="Bộ lọc chi tiết"><button type="button" class="primary" id="filter-done">Xem kết quả</button>
           <div class="price-inline" aria-label="Khoảng giá"><b>Giá</b><input id="min-price" inputmode="decimal" placeholder="Từ" aria-label="Giá từ"><input id="max-price" inputmode="decimal" placeholder="Đến" aria-label="Giá đến"><select id="range-unit" aria-label="Đơn vị lọc"><option value="billion">Tỷ VNĐ</option><option value="million">Triệu VNĐ</option><option value="usd">USD</option></select><button type="button" class="secondary" id="clear-range" aria-label="Xóa khoảng giá" title="Xóa khoảng giá">✕</button></div>
           <select id="filter-direction" aria-label="Lọc hướng"></select><input id="filter-view" placeholder="View..." aria-label="Lọc view">
           <select id="filter-bedrooms" aria-label="Phòng ngủ"></select><select id="filter-bathrooms" aria-label="WC"></select>
@@ -23,9 +23,10 @@
           <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
           <button type="button" id="adv-toggle">Bộ lọc nâng cao ▾</button><div class="ranges"><span class="range-pair"><b>DT m²</b><input id="min-area" inputmode="decimal" placeholder="từ" aria-label="DT m² từ"><input id="max-area" inputmode="decimal" placeholder="đến" aria-label="DT m² đến"></span><span class="range-pair"><b>Ngang</b><input id="min-width" inputmode="decimal" placeholder="từ" aria-label="Ngang từ"><input id="max-width" inputmode="decimal" placeholder="đến" aria-label="Ngang đến"></span><span class="range-pair"><b>Dài</b><input id="min-length" inputmode="decimal" placeholder="từ" aria-label="Dài từ"><input id="max-length" inputmode="decimal" placeholder="đến" aria-label="Dài đến"></span></div>
         </div>
-        <div class="import-bar"><span id="list-count"></span><button type="button" class="secondary" id="import-btn">⬆ Nhập file</button><button type="button" class="secondary" id="import-undo" hidden>🗑 Xoá tin đã nhập</button><input type="file" id="import-file" accept=".json,application/json" hidden></div>
+        <div class="import-bar"><span id="list-count"></span><button type="button" class="secondary" id="import-btn">⬆ Nhập file</button><input type="file" id="import-file" accept=".json,application/json" hidden></div>
         <div id="cards" class="cards"></div>
         <nav id="pager" aria-label="Chuyển trang" hidden><button type="button" class="secondary" id="pager-first" aria-label="Về trang 1">« 1</button><button type="button" class="secondary" id="pager-prev">← Trước</button><select id="pager-page" aria-label="Chọn trang"></select><button type="button" class="secondary" id="pager-next">Sau →</button></nav>
+        <div class="undo-row"><button type="button" class="secondary" id="import-undo" hidden>🗑 Xoá tin đã nhập</button></div>
         <button type="button" id="clean-photos" class="link-btn">Dọn ảnh thừa</button>
       </section>
       <button class="primary" id="add" aria-label="Thêm sản phẩm">＋<span> Thêm sản phẩm</span></button>
