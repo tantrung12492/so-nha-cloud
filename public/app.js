@@ -30,7 +30,9 @@ function reuseSignedUrls(rows) {
     return {...row,images};
   });
 }
-async function refresh() { items=reuseSignedUrls(await api('GET')); render(); }
+// Căn vừa sửa hoặc vừa thêm nằm trên đầu
+const changedAt=x=>String(x.updatedAt||x.createdAt||'');
+async function refresh() { items=reuseSignedUrls(await api('GET')).sort((a,b)=>changedAt(b).localeCompare(changedAt(a))); render(); }
 async function saveSettings() {
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});
   if(!r.ok)throw Error('Không lưu được cài đặt.');
@@ -323,7 +325,7 @@ form.onsubmit=async e=>{
   data.title=title(data);
   const old=items.find(x=>x.id===editing); for(const k of ['sourceId','importBatch']) if(old?.[k]) data[k]=old[k];
   const button=form.querySelector('[type="submit"]');saving=true;button.disabled=true;button.textContent='Đang lưu...';
-  try {const out=await api(editing?'PUT':'POST',editing,data);$('#editor').close();await refresh();toast('Đã lưu sản phẩm.');
+  try {const out=await api(editing?'PUT':'POST',editing,data);$('#editor').close();pageNo=1;await refresh();toast('Đã lưu sản phẩm.');
     if(out.noCoords) alert('Đã lưu, nhưng link vị trí không có toạ độ nên chưa lên bản đồ. Giữ ngón tay trên Google Maps, copy toạ độ rồi dán vào ô Link vị trí.');}catch(err){toast(err.message);}
   finally {saving=false;button.disabled=false;button.textContent='Lưu sản phẩm';}
 };
