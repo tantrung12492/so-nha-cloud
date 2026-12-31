@@ -75,7 +75,7 @@ function filterBadge() {
   const all=n+(dealFilter?1:0)+($('#search').value?1:0);
   $('#map-filter-btn').textContent=all?'Lọc ('+all+')':'Lọc';
   const adv=['direction','view','bedrooms','bathrooms','legal','furnishing','lease'].filter(k=>$('#filter-'+k).value).length;
-  $('#adv-toggle').textContent='Bộ lọc nâng cao'+(adv?' ('+adv+')':'')+($('#map-filter').classList.contains('adv')?' ▴':' ▾');
+  $('#adv-toggle').textContent='Bộ lọc nâng cao'+(adv?' ('+adv+')':'')+($('.extra-filters').classList.contains('adv')?' ▴':' ▾');
   $('#filter-count').textContent=n;$('#filter-count').hidden=!n;
 }
 $('#filter-toggle').onclick=()=>{
@@ -802,7 +802,7 @@ function placeFilters(onMap) {
 }
 $('#map-filter-btn').onclick=()=>$('#map-filter').hidden=!$('#map-filter').hidden;
 $('#map-filter-reset').onclick=()=>$('#reset-filters').click();
-$('#adv-toggle').onclick=()=>{$('#map-filter').classList.toggle('adv');filterBadge();};
+$('#adv-toggle').onclick=()=>{$('.extra-filters').classList.toggle('adv');filterBadge();};
 $('#map-filter-x').onclick=$('#map-filter-done').onclick=()=>$('#map-filter').hidden=true;
 // Đóng lần lượt cái đang mở trên bản đồ (Esc, nút back điện thoại)
 function closeMapLayer() {
