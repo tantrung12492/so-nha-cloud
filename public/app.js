@@ -307,6 +307,7 @@ form.onsubmit=async e=>{
     const n=num(data[k]); if(!Number.isFinite(n)||n<0 || (k==='price' && n===0)){toast('Kiểm tra giá trị số ở '+k+'.');return;} data[k]=n;
   }
   data.title=title(data);
+  const src=items.find(x=>x.id===editing)?.sourceId; if(src) data.sourceId=src;
   const button=form.querySelector('[type="submit"]');saving=true;button.disabled=true;button.textContent='Đang lưu...';
   try {const out=await api(editing?'PUT':'POST',editing,data);$('#editor').close();await refresh();toast('Đã lưu sản phẩm.');
     if(out.noCoords) alert('Đã lưu, nhưng link vị trí không có toạ độ nên chưa lên bản đồ. Giữ ngón tay trên Google Maps, copy toạ độ rồi dán vào ô Link vị trí.');}catch(err){toast(err.message);}
@@ -896,3 +897,44 @@ zStage.addEventListener('touchend',e=>{if(e.touches.length<2) zPinch=null;});
 zStage.onpointerdown=e=>{if(e.pointerType!=='mouse') return; zDrag={x:e.clientX+zStage.scrollLeft,y:e.clientY+zStage.scrollTop}; zStage.setPointerCapture(e.pointerId);};
 zStage.onpointermove=e=>{if(zDrag){zStage.scrollLeft=zDrag.x-e.clientX;zStage.scrollTop=zDrag.y-e.clientY;}};
 zStage.onpointerup=zStage.onpointercancel=()=>zDrag=null;
+
+// Nhập file tin-da-lay.json
+function importItem(r) {
+  const raw=String(r.chiTiet||''), p=parseListing(raw,directions);
+  const lab=n=>(raw.match(new RegExp('^\\s*'+n+'\\s*:\\s*([^\\n]+)','mi'))||[])[1]?.trim()||'';
+  const so=s=>{const m=String(s).match(/\d+(?:[.,]\d+)?/);return m?Number(m[0].replace(',','.')):'';};
+  const gia=String(r.gia||'').toLowerCase(), price=so(gia)||0, ty=/t[ỷỉ]/.test(gia);
+  const deal=ty||price>=200?'Bán':'Thuê', tang=so(lab('Số tầng'));
+  const dir=lab('Hướng nhà');
+  const x={type:p.type,deal,price,priceUnit:ty?'billion':'million',address:p.address.replace(/^.*?(địa chỉ|đc)\s*[:=]\s*/i,'')||'Tin '+r.maTin,
+    area:p.area||so(lab('DT đất')),actualArea:p.actualArea?Number(p.actualArea):'',width:so(lab('Ngang'))||so(p.width),length:so(lab('Dài'))||so(p.length),
+    bedrooms:so(lab('Số phòng ngủ')),bathrooms:so(lab('Số toilet')),structure:p.structure||(tang?tang+' tầng':'Chưa rõ kết cấu'),
+    direction:directions.find(d=>d.toLowerCase()===dir.toLowerCase())||p.direction,legal:p.legal,view:'',furnishing:'',
+    commission:'',rentCommission:'',notes:raw,images:[],mapLink:'',ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
+  if(x.area!=='') x.area=Number(x.area);
+  x[deal==='Bán'?'commission':'rentCommission']=so(r.phiMG);
+  x.title=title(x); return x;
+}
+$('#import-btn').onclick=()=>$('#import-file').click();
+$('#import-file').onchange=async e=>{
+  const file=e.target.files[0], button=$('#import-btn'); e.target.value=''; if(!file) return;
+  try {
+    const rows=JSON.parse(await file.text()); if(!Array.isArray(rows)) throw Error();
+    await refresh();
+    const seen=new Set(items.map(x=>x.sourceId)), list=[]; let noPrice=0, dup=0;
+    for(const r of rows) {
+      if(!r.maTin) continue;
+      const x=importItem(r);
+      if(seen.has(x.sourceId)) dup++; else if(!x.price) noPrice++; else {seen.add(x.sourceId);list.push(x);}
+    }
+    if(!list.length) return alert('Không có tin mới. Trùng: '+dup+', thiếu giá: '+noPrice+'.');
+    if(!confirm('Nhập '+list.length+' tin mới?\nBỏ qua '+dup+' tin trùng, '+noPrice+' tin thiếu giá.')) return;
+    button.disabled=true; let ok=0, fail=0;
+    for(const x of list.reverse()) {
+      try { await api('POST',null,x); ok++; } catch { fail++; }
+      button.textContent='Đang nhập '+(ok+fail)+'/'+list.length;
+    }
+    await refresh(); alert('Đã nhập '+ok+' tin'+(fail?', lỗi '+fail+' tin (chọn lại file để thử tiếp).':'.'));
+  } catch { alert('File không đọc được. Chọn đúng file tin-da-lay.json.'); }
+  finally { button.disabled=false; button.textContent='⬆ Nhập file'; }
+};
