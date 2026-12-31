@@ -485,3 +485,22 @@ dialog[open]{animation-duration:.28s}
 #zoom button:disabled{opacity:.35}
 #zoom-stage{flex:1;min-height:0;overflow:auto;display:flex;touch-action:pan-x pan-y;cursor:grab}
 #zoom-img{margin:auto;flex-shrink:0;max-width:none;user-select:none}
+
+/* Giỏ hàng trên PC: một hàng Giá · DT · Ngang · Dài · nút nâng cao; mở ra thêm một hàng 7 ô thẳng cột */
+@media(min-width:851px){
+#inventory-page .extra-filters.filter-toolbar.open{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:stretch}
+#inventory-page .extra-filters>.price-inline{grid-column:span 2;min-width:0}
+#inventory-page .extra-filters>.price-inline input{flex:1 1 0;width:0}
+#inventory-page .extra-filters>.ranges{grid-column:span 4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#inventory-page .ranges .range-pair{min-width:0;background:#fff;border:1px solid #cce0ee;border-radius:9px;padding:4px 6px 4px 10px}
+#inventory-page .ranges .range-pair b{min-width:0;white-space:nowrap;color:#315b76}
+#inventory-page .ranges .range-pair input{flex:1 1 0;width:0;min-width:0;padding:6px 8px;border:1px solid #d5e4ef;border-radius:7px;font-size:13px}
+#inventory-page .extra-filters>#adv-toggle{grid-column:span 1;border:1px solid #cce0ee;border-radius:9px;background:#fff;font-size:13px;white-space:nowrap}
+#inventory-page .extra-filters>select,#inventory-page .extra-filters>input{width:100%}
+}
+/* Màn PC hẹp: Giá và nút nâng cao một hàng, DT/Ngang/Dài một hàng */
+@media(min-width:851px) and (max-width:1199px){
+#inventory-page .extra-filters>.price-inline{grid-column:span 4}
+#inventory-page .extra-filters>#adv-toggle{grid-column:span 3;order:-3}
+#inventory-page .extra-filters>.ranges{grid-column:1/-1}
+}
