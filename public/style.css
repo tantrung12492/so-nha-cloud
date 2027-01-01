@@ -536,3 +536,14 @@ dialog[open]{animation-duration:.28s}
 #pager{margin-bottom:14px}
 #import-undo{background:none;border:0;box-shadow:none;font-size:13px;font-weight:400;text-decoration:underline;padding:10px}
 #import-undo[hidden]{display:none}
+
+/* Chọn vị trí và quét lại */
+#pick-dialog,#scan-dialog{width:min(640px,96vw);padding:10px}
+.pick-bar{display:flex;gap:8px;padding:8px 0;justify-content:space-between}
+.pick-bar input{flex:1;min-width:0}
+.pick-box{position:relative}
+#pick-map{height:60vh}
+.pick-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);font-size:38px;z-index:1000;pointer-events:none}
+#scan-list{max-height:65vh;overflow:auto}
+.scan-row{display:flex!important;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ddd}
+.scan-row input{width:18px!important;height:18px;flex:none}
