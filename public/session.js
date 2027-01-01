@@ -69,7 +69,7 @@
     if(cloud) {
       let name='';
       try { name=String(JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||'').split('@')[0]; } catch {}
-      document.querySelector('#hello').textContent=name?'Xin chào, '+name:'Xin chào';
+      document.querySelector('#hello').textContent=name?'Xin chào\n'+name:'Xin chào';
       for(const id of ['change-pw','logout','usage','clean-photos']) document.querySelector('#'+id).hidden=false;
       document.querySelector('#change-pw').onclick=()=>passwordBox(false);
       document.querySelector('#logout').onclick=()=>{remember(null);location.reload();};

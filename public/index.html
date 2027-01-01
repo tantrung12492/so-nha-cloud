@@ -7,6 +7,9 @@
 </head>
 <body>
   <header class="topbar">
+<div class="top-inner">
+    <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
+    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="map-tab">Bản đồ</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
   <div class="account"><button type="button" id="menu-btn" aria-expanded="false"><span id="hello">Menu</span> ▾</button>
     <div id="menu" hidden>
       <button type="button" id="import-btn">⬆ Nhập hàng từ file</button>
@@ -17,9 +20,7 @@
       <button type="button" id="change-pw" hidden>🔑 Đổi mật khẩu</button>
       <button type="button" id="logout" hidden>🚪 Đăng xuất</button>
     </div>
-  </div><div class="top-inner">
-    <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
-    <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="map-tab">Bản đồ</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
+  </div>
   </div></header>
   <main class="container">
     <div id="inventory-page">
@@ -34,7 +35,7 @@
           <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
           <button type="button" id="adv-toggle">Bộ lọc nâng cao ▾</button><div class="ranges"><span class="range-pair"><b>DT m²</b><input id="min-area" inputmode="decimal" placeholder="từ" aria-label="DT m² từ"><input id="max-area" inputmode="decimal" placeholder="đến" aria-label="DT m² đến"></span><span class="range-pair"><b>Ngang</b><input id="min-width" inputmode="decimal" placeholder="từ" aria-label="Ngang từ"><input id="max-width" inputmode="decimal" placeholder="đến" aria-label="Ngang đến"></span><span class="range-pair"><b>Dài</b><input id="min-length" inputmode="decimal" placeholder="từ" aria-label="Dài từ"><input id="max-length" inputmode="decimal" placeholder="đến" aria-label="Dài đến"></span></div>
         </div>
-        <div class="import-bar"><span id="list-count"></span><input type="file" id="import-file" accept=".json,application/json" hidden></div>
+        <div class="import-bar"><span id="list-count"></span><label class="check"><input type="checkbox" id="has-photo"> Có hình ảnh</label><select id="sort" aria-label="Sắp xếp"><option value="">Mới nhất</option><option value="up">Giá thấp → cao</option><option value="down">Giá cao → thấp</option></select><input type="file" id="import-file" accept=".json,application/json" hidden></div>
         <div id="cards" class="cards"></div>
         <nav id="pager" aria-label="Chuyển trang" hidden><button type="button" class="secondary" id="pager-first" aria-label="Về trang 1">« 1</button><button type="button" class="secondary" id="pager-prev">← Trước</button><select id="pager-page" aria-label="Chọn trang"></select><button type="button" class="secondary" id="pager-next">Sau →</button></nav>
         
@@ -89,7 +90,7 @@
       <div id="k-log"></div><label><span id="k-newnote">Ghi chú</span><textarea name="note" rows="4" placeholder="Có thể bỏ trống"></textarea></label>
       <button type="button" id="k-note">💾 Lưu ghi chú</button><div class="k-row"><button type="button" id="k-del">Xoá</button><button class="k-gold" id="k-save">Lưu khách</button></div></form></dialog></section>
   </main>
-  <footer class="site-foot"><img src="/icon.svg" alt="" width="36" height="36"><div><b>Sổ Nhà</b><span>© 2027 Bản quyền thuộc về Trung</span></div></footer>
+  <footer class="site-foot"><img src="/icon.svg" alt="" width="44" height="44"><div><b>Nguyễn Tấn Trung</b><span>Chuyên viên bất động sản Quận 2</span><span><a href="tel:0703896368">070.389.6368</a> · <a href="https://zalo.me/0703896368" target="_blank" rel="noopener">Zalo</a></span><small>© 2027 Sổ Nhà. Bảo lưu mọi quyền.</small></div></footer>
   <div id="busy" role="status" hidden></div>
   <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-close">Đóng</button><button class="secondary" id="detail-share">Share</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
@@ -122,9 +123,8 @@
       </div>
       <label id="sale-commission">Phí (%)<input name="commission" inputmode="decimal" placeholder="VD: 1,5"></label>
       <label id="rent-commission" hidden>Phí<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
-      <label class="full">Link vị trí<input name="mapLink" placeholder="Dán link Google Maps hoặc toạ độ 10.7812, 106.7021"></label>
-      <button type="button" class="secondary full" id="pick-btn">📍 Chọn trên bản đồ</button>
-      <label class="full">Ghi chú<textarea name="notes" rows="3"></textarea></label>
+      <div class="full link-row"><label>Link vị trí<input name="mapLink" placeholder="Dán link Google Maps hoặc toạ độ"></label><button type="button" class="secondary" id="pick-btn">📍 Bản đồ</button></div>
+      <label class="full">Ghi chú<textarea name="notes" rows="9"></textarea></label>
       <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><button type="button" class="secondary" id="paste-photo" style="margin:8px 0">📋 Dán ảnh đã copy (hoặc Ctrl+V)</button><div class="full image-list" id="image-list"></div>
     </div>
     <div class="dialog-actions"><button type="button" class="secondary" id="cancel">Hủy</button><button class="primary" type="submit">Lưu sản phẩm</button></div>

@@ -109,13 +109,16 @@ function render() {
   const filtered=items.filter(x=>{
     if(type&&x.type!==type || dealFilter&&x.deal!==dealFilter || direction&&x.direction!==direction || view&&!norm(x.view).includes(view) || !norm([title(x),x.address,x.direction,x.view].join(' ')).includes(q)) return false;
     if(beds!=='' && (x.bedrooms==null || Number(x.bedrooms)!==Number(beds)) || baths!=='' && (x.bathrooms==null || Number(x.bathrooms)!==Number(baths)) || legal&&x.legal!==legal || furnishing&&x.furnishing!==furnishing || lease&&(x.deal!=='Bán'||x.hasLease!==lease)) return false;
+    if($('#has-photo').checked && !x.images?.some(Boolean)) return false;
     // Lọc khoảng diện tích, ngang, dài: căn không có số đó thì ẩn khi đang lọc
     for(const k of RANGES) { const lo=$('#min-'+k).value, hi=$('#max-'+k).value; if(!lo&&!hi) continue;
       const v=num(x[k]); if(!v || lo&&v<num(lo) || hi&&v>num(hi)) return false; }
     if(min||max) { const v=rangeValue(x,unit); if(v===null || min&&v<num(min) || max&&v>num(max)) return false; } return true;
   });
+  const order=$('#sort').value, vnd=x=>Number(x.price||0)*({billion:1000,million:1,usd:0.026}[x.priceUnit||(x.deal==='Thuê'?'million':'billion')]);
+  if(order) filtered.sort((a,b)=>order==='up'?vnd(a)-vnd(b):vnd(b)-vnd(a)); // để trống = mới nhất
   shown=filtered;
-  const sig=[dealFilter,...[...document.querySelectorAll('.filters input,.filters select,.extra-filters input,.extra-filters select')].map(e=>e.value)].join('|');
+  const sig=[dealFilter,order,$('#has-photo').checked,...[...document.querySelectorAll('.filters input,.filters select,.extra-filters input,.extra-filters select')].map(e=>e.value)].join('|');
   if(sig!==pageSig) { pageSig=sig; pageNo=1; }
   const pageCount=Math.max(1,Math.ceil(filtered.length/PER_PAGE)); pageNo=Math.min(pageNo,pageCount);
   $('#pager').hidden=pageCount<2;
@@ -260,12 +263,12 @@ function parseListing(raw,directions){
     else{a=flat.findIndex(l=>/\bduong\b|\bhem\b|mat tien/.test(l)&&!/gia|dien tich/.test(l));const line=a<0?(text.match(/(?:\d[\d/]*\s+)?(?<![\p{L}])(?:đường|hẻm|mặt tiền)\s[^,.;\n]*/iu)||[''])[0].trim():lines[a].replace(/^\s*(?:\d{1,2}[.)]\s+|[-•*+]\s*)/,'').trim();
       // Tin viết một dòng dài thì chỉ lấy đoạn tên đường
       out.address=line.length<=80?line:(line.match(/(?:\d[\d/]*\s+)?(?:đường|hẻm|mặt tiền)\s[^,.;]*/iu)||[''])[0].trim();}
-  const money=/(\d+(?:[.,]\d+)?)\s*(ty\b|ti\b|trieu\b|tr\b|usd\b|\$)(?:\s*(\d{1,3})(?!\d|[.,]\d|\s*(?:pn|wc|lau|m)))?(?!\s*\/\s*m)/;
+  const money=/(\d+(?:[.,]\d+)*)\s*(ty\b|ti\b|trieu\b|tr\b|usd\b|\$)(?:\s*(\d{1,3})(?!\d|[.,]\d|\s*(?:pn|wc|lau|m)))?(?!\s*\/\s*m)/;
   const priced=flat.filter(l=>/gia|chot/.test(l));
   const hit=[...priced,...flat.filter(l=>!/thue|thu nhap|coc|phi|hoa hong|hdt/.test(l)||out.deal==='Thuê')].map(l=>l.match(money)).find(Boolean);
   out.price='';out.priceUnit=out.deal==='Bán'?'billion':'million';
   if(hit){const unit=hit[2][1]==='y'||hit[2]==='ti'?'billion':hit[2]==='$'||hit[2]==='usd'?'usd':'million';
-    let v=Number(num(hit[1]));if(unit==='billion'&&hit[3])v+=Number('0.'+hit[3]);
+    let v=unit==='usd'?usdNum(hit[1]):Number(num(hit[1]));if(unit==='billion'&&hit[3])v+=Number('0.'+hit[3]);
     out.price=String(v);out.priceUnit=unit;}
   out.legal=/so hong|\bshr\b|so rieng/.test(t)?'Sổ hồng':/hdmb/.test(t)?'HĐMB':'';
   const dir=t.match(/huong[^a-z\n]*(dong nam|dong bac|tay nam|tay bac|dong|tay|nam|bac)\b/);
@@ -274,12 +277,19 @@ function parseListing(raw,directions){
 }
 // Quy tắc giỏ hàng: đọc HĐT, và giá bán ghi kiểu "230tr" là 230tr/m2
 const plain=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
+// "4.500$", "4,500$" là 4500; "4,5k$" cũng là 4500
+function usdNum(v,k) {
+  const n=/^\d{1,3}([.,]\d{3})+$/.test(v)?Number(v.replace(/[.,]/g,'')):Number(v.replace(',','.'));
+  return k?n*1000:n;
+}
 function findHdt(raw) {
   for(const line of plain(raw).split(/[\n;]/)) {
-    const re=/(hdt|hd thue|hop dong thue|thu nhap|dang (?:cho )?thue)([^0-9\n]{0,25}?)(\d+(?:[.,]\d+)?)\s*(trieu|tr(?![a-z])|usd|\$)(?!\s*\/\s*(?:m2|m²|nam))/g;
+    const re=/(hdt|hd thue|hop dong thue|thu nhap|dang (?:cho )?thue)([^0-9\n$]{0,25}?)(\$\s*)?(\d+(?:[.,]\d+)*)\s*(k(?![a-z]))?\s*(trieu|tr(?![a-z])|usd|\$)?(?!\s*\/\s*(?:m2|m²|nam))/g;
     for(const m of line.matchAll(re)) {
+      const usd=Boolean(m[3]) || /usd|\$/.test(m[6]||'');
+      if(!usd && !m[6]) continue;
       if(/du kien|chua co|khong co|tiem nang|co the/.test(line.slice(Math.max(0,m.index-20),m.index)+m[1]+m[2])) continue;
-      return {price:Number(m[3].replace(',','.')),unit:/usd|\$/.test(m[4])?'usd':'million'};
+      return {price:usd?usdNum(m[4],m[5]):Number(m[4].replace(',','.')),unit:usd?'usd':'million'};
     }
   }
   return null;
@@ -384,7 +394,8 @@ form.onsubmit=async e=>{
   e.preventDefault(); if(saving)return; const data=Object.fromEntries(new FormData(form)); data.images=photos;
   data.ownerPhones=ownerPhones.map(p=>p.number.trim()).filter(Boolean);data.ownerPhone=data.ownerPhones[0]||'';
   for(const k of ['price','leasePrice','commission','rentCommission','bedrooms','bathrooms','area','actualArea','width','length']) if(data[k]!==undefined && data[k]!=='') {
-    const n=num(data[k]); if(!Number.isFinite(n)||n<0 || (k==='price' && n===0)){toast('Kiểm tra giá trị số ở '+k+'.');return;} data[k]=n;
+    const usd=k==='price'&&data.priceUnit==='usd' || k==='leasePrice'&&data.leaseUnit==='usd';
+    const n=usd?usdNum(String(data[k]).trim()):num(data[k]); if(!Number.isFinite(n)||n<0 || (k==='price' && n===0)){toast('Kiểm tra giá trị số ở '+k+'.');return;} data[k]=n;
   }
   if(data.deal==='Bán'&&data.priceUnit==='million'&&data.price>=30&&data.price<1000&&data.area>0) {
     const total=Math.round(data.price*data.area)/1000;
@@ -504,7 +515,7 @@ for(const id of ['search','type','min-price','max-price','range-unit','filter-di
 $('#clear-range').onclick=()=>{$('#min-price').value='';$('#max-price').value='';render();};
 $('#reset-filters').onclick=()=>{
   for(const id of ['search','type','min-price','max-price','filter-direction','filter-view','filter-bedrooms','filter-bathrooms','filter-legal','filter-furnishing','filter-lease',...rangeIds]) $('#'+id).value='';
-  $('#range-unit').value='billion';dealFilter='';render();toast('Đã xoá toàn bộ bộ lọc.');
+  $('#range-unit').value='billion';$('#has-photo').checked=false;$('#sort').value='';dealFilter='';render();toast('Đã xoá toàn bộ bộ lọc.');
 };
 refresh().catch(()=>toast('Không tải được giỏ hàng.'));
 fetch('/api/settings').then(r=>r.json()).then(s=>{settings={contact:s.contact||'',groups:s.groups||[]};}).catch(()=>toast('Không tải được cài đặt.'));
@@ -1134,7 +1145,8 @@ $('#rescan').onclick=async()=>{
       what.push('Giá: '+priceLabel(x)+' → '+priceLabel(next)+' ('+f.perM2+' × '+fmt(next.area)+'m²)');
     }
     if(f.area && !f.needArea) {next.area=f.area;what.push('DT: '+fmt(x.area)+' → '+fmt(f.area)+'m²');}
-    if(f.hasLease && x.hasLease!=='yes' && !f.needArea) {
+    const badUsd=f.leaseUnit==='usd' && x.leaseUnit==='usd' && Number(x.leasePrice)<100 && f.leasePrice===Math.round(Number(x.leasePrice)*1000);
+    if(f.hasLease && (x.hasLease!=='yes'||badUsd) && !f.needArea) {
       Object.assign(next,{hasLease:'yes',leasePrice:f.leasePrice,leaseUnit:f.leaseUnit});what.push('HĐT: '+leaseLabel(next));
     }
     if(what.length) { next.title=title(next); scanList.push({next,what}); }
@@ -1191,3 +1203,15 @@ $('#usage').onclick=async()=>{
     alert('Ảnh đang lưu: '+v.count+' ảnh, '+fmt(Math.round(v.bytes/1048576))+' MB.\nGiới hạn tuỳ gói Supabase (gói free khoảng 1.000 MB).');}
   catch(err){toast(err.message);}
 };
+
+$('#has-photo').onchange=$('#sort').onchange=()=>render();
+
+// Enter là lưu. Trong ô Ghi chú thì Enter xuống dòng, Ctrl+Enter mới lưu
+$('#editor').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing) return;
+  const t=e.target, force=e.ctrlKey||e.metaKey;
+  if(!force && (t.matches('textarea,button,a,summary,input[type=file]'))) return;
+  e.preventDefault();form.requestSubmit(form.querySelector('[type="submit"]'));
+});
+// Mở cửa sổ căn là trỏ sẵn vào nút Lưu, không phải nút ✕
+new MutationObserver(()=>{if($('#editor').open) setTimeout(focusSave);}).observe($('#editor'),{attributes:true,attributeFilter:['open']});
