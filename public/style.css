@@ -547,3 +547,4 @@ dialog[open]{animation-duration:.28s}
 #scan-list{max-height:65vh;overflow:auto}
 .scan-row{display:flex!important;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ddd}
 .scan-row input{width:18px!important;height:18px;flex:none}
+@media (max-width:500px){.import-bar{flex-wrap:wrap}.import-bar #list-count{flex:1 0 100%}.import-bar button{flex:1}}

@@ -284,9 +284,18 @@ function millionPrice(raw) {
   }
   return 0;
 }
-// x: {price,priceUnit,area,deal}. Trả về các ô cần đổi
+// Diện tích đọc được phải khớp tương đối với ngang × dài
+function fixArea(x,raw) {
+  const n=v=>Number(String(v??'').replace(',','.'))||0, area=n(x.area), s=n(x.width)*n(x.length);
+  if(!s) return area>=15?area:0;
+  if(area>=s*0.5&&area<=s*2) return area;
+  const near=[...plain(raw).matchAll(/(\d+(?:[.,]\d+)?)\s*m(?:2|²)/g)].map(m=>n(m[1])).filter(v=>Math.abs(v-s)<=s*0.25).sort((a,b)=>Math.abs(a-s)-Math.abs(b-s))[0];
+  return near || (area<s*0.5?Math.round(s*10)/10:area);
+}
+// x: {price,priceUnit,area,width,length,deal}. Trả về các ô cần đổi
 function smartFields(x,raw,gia) {
-  const out={}, t=plain(raw), g=plain(gia), hdt=findHdt(raw), area=Number(String(x.area||'').replace(',','.'));
+  const out={}, t=plain(raw), g=plain(gia), hdt=findHdt(raw), area=fixArea(x,raw), oldArea=Number(String(x.area||'').replace(',','.'))||0;
+  if(area&&area!==oldArea) out.area=area;
   const rent=/\/\s*thang/.test(g) || /gia (?:cho )?thue|can cho thue|(?:^|\n)\W*cho thue/.test(t);
   const hasTy=/\d\s*t[yi](?![a-z])/.test(g) || (x.priceUnit==='billion'&&Number(x.price)>0);
   if(!rent&&!hasTy) {
@@ -297,6 +306,9 @@ function smartFields(x,raw,gia) {
       if(area>0) {out.price=Math.round(v*area)/1000;out.priceUnit='billion';} else out.needArea=true;
     }
   }
+  // Căn đã lỡ nhân với diện tích sai: suy lại giá mỗi m2 rồi tính lại
+  const wrong=oldArea>0&&oldArea<15&&area>=15&&x.priceUnit==='billion'&&x.deal==='Bán', unit=wrong?Number(x.price)*1000/oldArea:0;
+  if(unit>=30&&unit<1000&&Math.abs(unit-Math.round(unit))<0.01) {out.perM2=Math.round(unit);out.price=Math.round(out.perM2*area)/1000;out.priceUnit='billion';}
   if((out.deal||x.deal)==='Bán' && hdt) {out.hasLease='yes';out.leasePrice=hdt.price;out.leaseUnit=hdt.unit;}
   return out;
 }
@@ -309,7 +321,7 @@ function applyParsed(v,raw) {
   for(const k of ['bedrooms','bathrooms','price','priceUnit','legal','direction','view','furnishing'])set(k);
   const f=smartFields(v,raw);
   if(f.deal){field('deal').value=f.deal;priceUnits();syncForm();if(f.needArea)field('price').value='';}
-  for(const k of ['price','priceUnit','hasLease','leasePrice','leaseUnit']) if(f[k]!==undefined) field(k).value=f[k];
+  for(const k of ['area','price','priceUnit','hasLease','leasePrice','leaseUnit']) if(f[k]!==undefined) field(k).value=f[k];
   field('notes').value=raw;syncForm();markRequired();
 }
 $('#parse').onclick=()=>{
@@ -1078,10 +1090,11 @@ $('#rescan').onclick=async()=>{
     const f=smartFields(x,x.notes||''), next={...x}, what=[];
     if(f.needArea) manual.push((x.address||title(x))+' ('+f.perM2+'tr/m2, thiếu DT)');
     else if(f.perM2) {
-      Object.assign(next,{deal:'Bán',price:f.price,priceUnit:'billion'});
+      Object.assign(next,{deal:'Bán',price:f.price,priceUnit:'billion',area:f.area||x.area});
       if(x.deal==='Thuê') {next.commission=x.rentCommission;next.rentCommission='';}
-      what.push('Giá: '+priceLabel(x)+' → '+priceLabel(next)+' ('+f.perM2+' × '+fmt(x.area)+'m²)');
+      what.push('Giá: '+priceLabel(x)+' → '+priceLabel(next)+' ('+f.perM2+' × '+fmt(next.area)+'m²)');
     }
+    if(f.area && !f.needArea) {next.area=f.area;what.push('DT: '+fmt(x.area)+' → '+fmt(f.area)+'m²');}
     if(f.hasLease && x.hasLease!=='yes' && !f.needArea) {
       Object.assign(next,{hasLease:'yes',leasePrice:f.leasePrice,leaseUnit:f.leaseUnit});what.push('HĐT: '+leaseLabel(next));
     }
