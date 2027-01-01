@@ -548,3 +548,18 @@ dialog[open]{animation-duration:.28s}
 .scan-row{display:flex!important;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ddd}
 .scan-row input{width:18px!important;height:18px;flex:none}
 @media (max-width:500px){.import-bar{flex-wrap:wrap}.import-bar #list-count{flex:1 0 100%}.import-bar button{flex:1}}
+
+/* Menu tài khoản, thanh tiến độ, chân trang */
+.topbar{position:relative;z-index:30}
+.account{position:relative;display:flex;justify-content:flex-end;padding:6px 14px 0}
+#menu-btn{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#23435a;padding:6px;cursor:pointer}
+#menu{position:absolute;right:10px;top:100%;min-width:240px;background:#fff;border:1px solid #d5e4ef;border-radius:14px;box-shadow:0 12px 30px #0003;padding:6px;display:grid}
+#menu[hidden],#menu button[hidden],#busy[hidden]{display:none}
+#menu button{text-decoration:none!important;border:0;background:none;text-align:left;font:inherit;font-size:14px;color:#23435a;padding:12px;border-radius:9px;cursor:pointer}
+#menu button:hover{background:#eef6fb}
+#menu button:disabled{opacity:.4}
+#logout{color:#b32935!important}
+#busy{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;background:#17364f;color:#fff;border-radius:12px;padding:12px;text-align:center}
+.site-foot{display:flex;justify-content:center;align-items:center;gap:12px;padding:24px 16px 90px;border-top:1px solid #d5e4ef;color:#6a8296;font-size:13px}
+.site-foot img{border-radius:9px}
+.site-foot b{display:block;color:#17364f;font-size:15px}

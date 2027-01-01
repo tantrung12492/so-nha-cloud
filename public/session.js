@@ -31,16 +31,19 @@
     if(/^\/api\/listings(?:\/[0-9a-f-]+)?$/i.test(url) && ['POST','PUT'].includes(method) && options.body) {
       const data=JSON.parse(options.body);
       if(Array.isArray(data.images)) {
-        const images=[];
-        for(const image of data.images) {
-          if(refs.has(image)) images.push(refs.get(image));
-          else if(/^data:image\/jpeg;base64,/.test(image)) {
-            const r=await window.fetch('/api/photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:image})});
-            const result=await r.json();
-            if(!r.ok) throw Error(result.error||'Không tải được ảnh.');
-            refs.set(image,result.ref);images.push(result.ref);
-          } else throw Error('Ảnh chưa được tải lên. Hãy mở lại sản phẩm.');
-        }
+        const images=new Array(data.images.length); let n=0;
+        await Promise.all([1,2,3,4].map(async()=>{
+          while(n<data.images.length) {
+            const i=n++, image=data.images[i];
+            if(refs.has(image)) images[i]=refs.get(image);
+            else if(/^data:image\/jpeg;base64,/.test(image)) {
+              const r=await window.fetch('/api/photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:image})});
+              const result=await r.json();
+              if(!r.ok) throw Error(result.error||'Không tải được ảnh.');
+              refs.set(image,result.ref);images[i]=result.ref;
+            } else throw Error('Ảnh chưa được tải lên. Hãy mở lại sản phẩm.');
+          }
+        }));
         data.images=images;delete data.imageRefs;options.body=JSON.stringify(data);
       }
     }
@@ -54,7 +57,7 @@
       if(await refresh()) response=await send();
       if(response.status===401 && !document.querySelector('#login-panel')) panel('Phiên đã hết hạn. Vui lòng đăng nhập lại.');
     }
-    if(response.ok && url==='/api/listings' && method==='GET') {
+    if(response.ok && url.split('?')[0]==='/api/listings' && method==='GET') {
       const rows=await response.clone().json();
       for(const row of rows) (row.images||[]).forEach((url,i)=>{if(url) refs.set(url,row.imageRefs?.[i]);});
     }
@@ -66,16 +69,10 @@
     if(cloud) {
       let name='';
       try { name=String(JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||'').split('@')[0]; } catch {}
-      const bar=document.createElement('div');
-      bar.style.cssText='display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:6px 14px;font-size:13px;color:#42647b';
-      const hello=document.createElement('span');hello.textContent=name?'Xin chào, '+name+'!':'Xin chào!';
-      const button=document.createElement('button');button.textContent='Đăng xuất';
-      button.style.cssText='border:0;background:none;padding:4px;color:#b32935;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer';
-      button.onclick=()=>{remember(null);location.reload();};
-      const change=document.createElement('button');change.textContent='Đổi mật khẩu';
-      change.style.cssText=button.style.cssText;change.style.color='#0877b8';change.onclick=()=>passwordBox(false);
-      const clean=document.querySelector('#clean-photos');clean.textContent='🧹 Dọn ảnh';clean.style.cssText='margin:0';
-      bar.style.flexWrap='wrap';bar.append(clean,hello,change,button);document.querySelector('.topbar').prepend(bar);
+      document.querySelector('#hello').textContent=name?'Xin chào, '+name:'Xin chào';
+      for(const id of ['change-pw','logout','usage','clean-photos']) document.querySelector('#'+id).hidden=false;
+      document.querySelector('#change-pw').onclick=()=>passwordBox(false);
+      document.querySelector('#logout').onclick=()=>{remember(null);location.reload();};
     }
   }
     function passwordBox(recovery) {
@@ -148,6 +145,11 @@
       } catch(err) {status.textContent=err.message;submit.disabled=false;submit.textContent='Đăng nhập';}
     };
   }
+  const menu=document.querySelector('#menu'), menuBtn=document.querySelector('#menu-btn');
+  const showMenu=open=>{menu.hidden=!open;menuBtn.setAttribute('aria-expanded',open);};
+  menuBtn.onclick=e=>{e.stopPropagation();showMenu(menu.hidden);};
+  document.addEventListener('click',e=>{if(e.target!==menuBtn) showMenu(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape') showMenu(false);});
   (async()=>{
     try {
       const r=await nativeFetch('/api/config');const config=await r.json();

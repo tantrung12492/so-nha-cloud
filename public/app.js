@@ -32,7 +32,17 @@ function reuseSignedUrls(rows) {
 }
 // Căn vừa sửa hoặc vừa thêm nằm trên đầu
 const changedAt=x=>String(x.updatedAt||x.createdAt||'');
-async function refresh() { items=reuseSignedUrls(await api('GET')).sort((a,b)=>changedAt(b).localeCompare(changedAt(a))); render(); }
+// Tải từng đợt 200 căn để không vượt giới hạn dung lượng một lần trả về
+async function loadAll() {
+  const all=new Map();
+  for(let offset=0;;offset+=200) {
+    const r=await fetch('/api/listings?offset='+offset), rows=await r.json();
+    if(!r.ok) throw Error(rows.error||'Có lỗi xảy ra.');
+    for(const x of rows) all.set(x.id,x);
+    if(rows.length!==200) return [...all.values()];
+  }
+}
+async function refresh() { items=reuseSignedUrls(await loadAll()).sort((a,b)=>changedAt(b).localeCompare(changedAt(a))); render(); }
 async function saveSettings() {
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});
   if(!r.ok)throw Error('Không lưu được cài đặt.');
@@ -975,15 +985,18 @@ zStage.onpointerup=zStage.onpointercancel=()=>zDrag=null;
 // Nhập file tin-da-lay.json
 // Đổi link ảnh công ty thành ảnh thu nhỏ; ảnh nào lỗi thì bỏ, đếm lại để báo
 async function loadPhotos(x,miss) {
-  const out=[];
-  for(const url of x.images) {
-    try {
-      const r=await fetch('/api/company-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
-      if(!r.ok) throw Error();
-      out.push(await resize(await (await fetch((await r.json()).data)).blob()));
-    } catch { miss.n++; }
-  }
-  x.images=out;
+  const src=x.images, out=new Array(src.length); let n=0;
+  await Promise.all([1,2,3,4].map(async()=>{
+    while(n<src.length) {
+      const i=n++;
+      try {
+        const r=await fetch('/api/company-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:src[i]})});
+        if(!r.ok) throw Error();
+        out[i]=await resize(await (await fetch((await r.json()).data)).blob());
+      } catch { miss.n++; }
+    }
+  }));
+  x.images=out.filter(Boolean);
 }
 function viTriAddress(s) {
   const lines=String(s).split('\n').map(l=>l.trim()).filter(Boolean);
@@ -1010,45 +1023,71 @@ function importItem(r) {
   x[x.deal==='Bán'?'commission':'rentCommission']=so(r.phiMG);
   x.title=title(x); return x;
 }
+let busy=false;
+addEventListener('beforeunload',e=>{if(busy) e.preventDefault();});
+function setBusy(text) {
+  busy=Boolean(text);
+  $('#busy').textContent=text?text+' · đừng tắt trang':'';$('#busy').hidden=!text;
+  for(const id of ['import-btn','import-undo','rescan','clean-photos']) $('#'+id).disabled=busy;
+}
 $('#import-btn').onclick=()=>$('#import-file').click();
 $('#import-file').onchange=async e=>{
-  const file=e.target.files[0], button=$('#import-btn'); e.target.value=''; if(!file) return;
+  const file=e.target.files[0]; e.target.value=''; if(!file||busy) return;
   try {
     const rows=JSON.parse(await file.text()); if(!Array.isArray(rows)) throw Error();
-    await refresh();
-    const seen=new Set(items.map(x=>x.sourceId)), batch=new Date().toISOString(), list=[]; let noPrice=0, dup=0; const addPhotoTo=[], noPriceIds=[];
+    setBusy('Đang đọc file...');await refresh();
+    const seen=new Set(), batch=new Date().toISOString(), list=[], updates=[], noPriceIds=[]; let dup=0;
     for(const r of rows) {
       if(!r.maTin) continue;
       const x=importItem(r);
+      if(seen.has(x.sourceId)) continue;
+      seen.add(x.sourceId);
       const old=items.find(v=>v.sourceId===x.sourceId);
-      if(old&&x.images.length&&!old.images?.length) addPhotoTo.push({...old,images:x.images});
-      else if(seen.has(x.sourceId)) dup++; else if(!x.price) {noPrice++;noPriceIds.push(r.maTin);} else {seen.add(x.sourceId);x.importBatch=batch;list.push(x);}
+      if(old) {
+        // Căn đã có: chỉ bù link vị trí và ảnh còn thiếu, không đụng các ô khác
+        const link=x.mapLink&&!old.mapLink&&old.lat==null?x.mapLink:'';
+        const pics=x.images.length&&(!old.images?.length||old.photoMiss>0)?x.images:null;
+        if(link||pics) updates.push({old,link,pics}); else dup++;
+      } else if(!x.price) noPriceIds.push(r.maTin);
+      else {x.importBatch=batch;list.push(x);}
     }
-    if(!list.length&&!addPhotoTo.length) return alert('Không có tin mới. Trùng: '+dup+', thiếu giá: '+noPrice+'.');
-    if(!confirm('Nhập '+list.length+' tin mới, thêm ảnh cho '+addPhotoTo.length+' tin đã có?\nBỏ qua '+dup+' tin trùng, '+noPrice+' tin thiếu giá hoặc thiếu DT'+(noPriceIds.length?' (mã '+noPriceIds.join(', ')+')':'')+'.')) return;
-    button.disabled=true; $('#import-undo').disabled=true; let ok=0, fail=0; const miss={n:0};
+    const note=noPriceIds.length?'\nThiếu giá hoặc DT: '+noPriceIds.length+' tin (mã '+noPriceIds.join(', ')+')':'';
+    if(!list.length&&!updates.length) return alert('Không có gì mới. Trùng: '+dup+' tin.'+note);
+    if(!confirm('Nhập '+list.length+' tin mới.\nBổ sung vị trí/ảnh cho '+updates.length+' tin đã có.\nBỏ qua '+dup+' tin trùng.'+note)) return;
+    let ok=0, fail=0, added=0, links=0, noCoords=0; const miss={n:0};
     for(const x of list.reverse()) {
-      try { await loadPhotos(x,miss); await api('POST',null,x); ok++; } catch { fail++; }
-      button.textContent='Đang nhập '+(ok+fail)+'/'+list.length;
+      setBusy('Đang nhập '+(ok+fail+1)+'/'+list.length);
+      try { const before=miss.n; await loadPhotos(x,miss); x.photoMiss=miss.n-before; await api('POST',null,x); ok++; } catch { fail++; }
     }
-    let pics=0;
-    for(const x of addPhotoTo) { button.textContent='Đang thêm ảnh '+(pics+fail+1)+'/'+addPhotoTo.length; try { await loadPhotos(x,miss); if(x.images.length) { await api('PUT',x.id,x); pics++; } } catch { fail++; } }
-    await refresh(); alert((pics?'Đã thêm ảnh cho '+pics+' tin. ':'')+(miss.n?'Không tải được '+miss.n+' ảnh. ':'')+'Đã nhập '+ok+' tin'+(fail?', lỗi '+fail+' tin (chọn lại file để thử tiếp).':'.'));
-  } catch { alert('File không đọc được. Chọn đúng file tin-da-lay.json.'); }
-  finally { button.disabled=false; $('#import-undo').disabled=false; button.textContent='⬆ Nhập file'; }
+    for(const [i,u] of updates.entries()) {
+      setBusy('Đang bổ sung '+(i+1)+'/'+updates.length);
+      try {
+        const next={...u.old}; let changed=false;
+        if(u.link) {next.mapLink=u.link;changed=true;}
+        if(u.pics) {
+          const got={images:u.pics}, before=miss.n; await loadPhotos(got,miss);
+          if(got.images.length>(u.old.images?.length||0)) {next.images=got.images;next.photoMiss=miss.n-before;changed=true;}
+        }
+        if(changed) { const res=await api('PUT',next.id,next); added++; if(u.link) {links++; if(res.noCoords) noCoords++;} }
+      } catch { fail++; }
+    }
+    await refresh();
+    alert('Đã nhập '+ok+' tin mới, bổ sung '+added+' tin (có '+links+' link vị trí'+(noCoords?', '+noCoords+' link không ra toạ độ':'')+').'+(miss.n?'\nKhông tải được '+miss.n+' ảnh, nhập lại file để bù.':'')+(fail?'\nLỗi '+fail+' tin, nhập lại file để thử tiếp.':''));
+  } catch { alert('Không nhập được. Kiểm tra mạng và chọn đúng file tin-da-lay.json.'); }
+  finally { setBusy(''); }
 };
 
 $('#import-undo').onclick=async()=>{
-  const button=$('#import-undo'), imported=items.filter(x=>x.sourceId);
+  const imported=items.filter(x=>x.sourceId);
   const last=imported.map(x=>x.importBatch||'').sort().pop();
   const list=imported.filter(x=>(x.importBatch||'')===last);
   if(!list.length || !confirm('Xoá '+list.length+' tin '+(last?'của lần nhập gần nhất':'đã nhập từ file')+'?\nCả tin bạn đã sửa sau khi nhập cũng bị xoá. Không hoàn tác được.')) return;
-  button.disabled=true; let done=0, fail=0;
+  let done=0, fail=0;
   for(const x of list) {
+    setBusy('Đang xoá '+(done+fail+1)+'/'+list.length);
     try { await api('DELETE',x.id); done++; } catch { fail++; }
-    button.textContent='Đang xoá '+(done+fail)+'/'+list.length;
   }
-  button.disabled=false; button.textContent='🗑 Xoá tin đã nhập';
+  setBusy('');
   await refresh(); toast('Đã xoá '+done+' tin'+(fail?', lỗi '+fail:'')+'.');
 };
 const turnPage=step=>{pageNo+=step;render();$('.import-bar').scrollIntoView();};
@@ -1145,4 +1184,10 @@ $('#pick-x').onclick=()=>$('#pick-dialog').close();
 $('#pick-ok').onclick=()=>{
   const c=pickMap.getCenter().wrap();
   field('mapLink').value=c.lat.toFixed(6)+', '+c.lng.toFixed(6);$('#pick-dialog').close();toast('Đã chọn vị trí. Bấm Lưu sản phẩm.');
+};
+
+$('#usage').onclick=async()=>{
+  try {const r=await fetch('/api/usage'),v=await r.json(); if(!r.ok) throw Error(v.error);
+    alert('Ảnh đang lưu: '+v.count+' ảnh, '+fmt(Math.round(v.bytes/1048576))+' MB.\nGiới hạn tuỳ gói Supabase (gói free khoảng 1.000 MB).');}
+  catch(err){toast(err.message);}
 };

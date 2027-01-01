@@ -6,7 +6,18 @@
   <link rel="stylesheet" href="/style.css"><title>Sổ Nhà · Giỏ hàng</title>
 </head>
 <body>
-  <header class="topbar"><div class="top-inner">
+  <header class="topbar">
+  <div class="account"><button type="button" id="menu-btn" aria-expanded="false"><span id="hello">Menu</span> ▾</button>
+    <div id="menu" hidden>
+      <button type="button" id="import-btn">⬆ Nhập hàng từ file</button>
+      <button type="button" id="import-undo" hidden>🗑 Xoá tin đã nhập từ file</button>
+      <button type="button" id="rescan">🔁 Quét HĐT &amp; giá</button>
+      <button type="button" id="clean-photos" hidden>🧹 Dọn ảnh thừa</button>
+      <button type="button" id="usage" hidden>📊 Dung lượng ảnh</button>
+      <button type="button" id="change-pw" hidden>🔑 Đổi mật khẩu</button>
+      <button type="button" id="logout" hidden>🚪 Đăng xuất</button>
+    </div>
+  </div><div class="top-inner">
     <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
     <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="map-tab">Bản đồ</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
   </div></header>
@@ -23,11 +34,11 @@
           <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
           <button type="button" id="adv-toggle">Bộ lọc nâng cao ▾</button><div class="ranges"><span class="range-pair"><b>DT m²</b><input id="min-area" inputmode="decimal" placeholder="từ" aria-label="DT m² từ"><input id="max-area" inputmode="decimal" placeholder="đến" aria-label="DT m² đến"></span><span class="range-pair"><b>Ngang</b><input id="min-width" inputmode="decimal" placeholder="từ" aria-label="Ngang từ"><input id="max-width" inputmode="decimal" placeholder="đến" aria-label="Ngang đến"></span><span class="range-pair"><b>Dài</b><input id="min-length" inputmode="decimal" placeholder="từ" aria-label="Dài từ"><input id="max-length" inputmode="decimal" placeholder="đến" aria-label="Dài đến"></span></div>
         </div>
-        <div class="import-bar"><span id="list-count"></span><button type="button" class="secondary" id="rescan">🔁 Quét HĐT &amp; giá</button><button type="button" class="secondary" id="import-btn">⬆ Nhập file</button><input type="file" id="import-file" accept=".json,application/json" hidden></div>
+        <div class="import-bar"><span id="list-count"></span><input type="file" id="import-file" accept=".json,application/json" hidden></div>
         <div id="cards" class="cards"></div>
         <nav id="pager" aria-label="Chuyển trang" hidden><button type="button" class="secondary" id="pager-first" aria-label="Về trang 1">« 1</button><button type="button" class="secondary" id="pager-prev">← Trước</button><select id="pager-page" aria-label="Chọn trang"></select><button type="button" class="secondary" id="pager-next">Sau →</button></nav>
-        <div class="undo-row"><button type="button" class="secondary" id="import-undo" hidden>🗑 Xoá tin đã nhập</button></div>
-        <button type="button" id="clean-photos" class="link-btn">Dọn ảnh thừa</button>
+        
+        
       </section>
       <button class="primary" id="add" aria-label="Thêm sản phẩm">＋<span> Thêm sản phẩm</span></button>
     </div>
@@ -78,6 +89,8 @@
       <div id="k-log"></div><label><span id="k-newnote">Ghi chú</span><textarea name="note" rows="4" placeholder="Có thể bỏ trống"></textarea></label>
       <button type="button" id="k-note">💾 Lưu ghi chú</button><div class="k-row"><button type="button" id="k-del">Xoá</button><button class="k-gold" id="k-save">Lưu khách</button></div></form></dialog></section>
   </main>
+  <footer class="site-foot"><img src="/icon.svg" alt="" width="36" height="36"><div><b>Sổ Nhà</b><span>© 2027 Bản quyền thuộc về Trung</span></div></footer>
+  <div id="busy" role="status" hidden></div>
   <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-close">Đóng</button><button class="secondary" id="detail-share">Share</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
     <div class="editor-sticky"><div class="dialog-head"><h2 id="editor-title">Thêm sản phẩm</h2><button type="button" class="icon-btn close-btn" id="close-editor" aria-label="Đóng">✕</button></div></div>
