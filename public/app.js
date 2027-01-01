@@ -256,6 +256,8 @@ function parseListing(raw,directions){
     const label=flat.findIndex(l=>/ket cau[^:]*:/.test(l));
     const floors=label>=0?after(lines[label]):(text.match(/(?:\d+\s*)?(?<![\p{L}])(?:hầm|trệt|lửng)[^.;\n]*?(?=[.;\n]|,?\s*(?:giá|hướng|sổ)|$)/iu)||[''])[0];
     out.structure=floors.replace(/,?\s*\d+\s*(?:PN|WC|phòng ngủ|toilet)(?![\p{L}])/giu,'').replace(/^[,\s]+|[,\s.]+$/g,'');
+    // "4 tầng", "3 lầu" không kèm chữ trệt/lửng
+    if(!out.structure||out.structure.length>40) { const f=text.match(/(\d+)\s*(tầng|lầu)(?![\p{L}])/iu); if(f) out.structure=f[1]+' '+f[2].toLowerCase(); }
     let a=flat.findIndex(l=>/(?:dia chi|\bdc)\s*[:=]/.test(l));
     if(a<0)a=flat.findIndex(l=>/\bvi tri\s*[:=]/.test(l));
     if(a<0)a=flat.findIndex(l=>/\bdia chi\b/.test(l)&&!/dep|dac dia|trung tam/.test(l));
@@ -894,7 +896,7 @@ const filterBars=[$('.filters'),$('.extra-filters')];
 function placeFilters(onMap) {
   $('#map-filter').hidden=true;
   if(onMap) $('#map-filter-body').append(...filterBars);
-  else $('#cards').before(...filterBars);
+  else $('.import-bar').before(...filterBars);
 }
 $('#map-filter-btn').onclick=()=>$('#map-filter').hidden=!$('#map-filter').hidden;
 $('#map-filter-reset').onclick=()=>$('#reset-filters').click();
@@ -1024,7 +1026,7 @@ function importItem(r) {
   const dir=lab('Hướng nhà');
   const x={type:p.type,deal,price,priceUnit:ty?'billion':'million',address:viTriAddress(loc)||p.address.replace(/^.*?(địa chỉ|đc)\s*[:=]\s*/i,'')||'Tin '+r.maTin,
     area:p.area||so(lab('DT đất')),actualArea:p.actualArea?Number(p.actualArea):'',width:so(lab('Ngang'))||so(p.width),length:so(lab('Dài'))||so(p.length),
-    bedrooms:so(lab('Số phòng ngủ')),bathrooms:so(lab('Số toilet')),structure:tang?tang+' tầng':(p.structure&&p.structure.length<=40?p.structure:'Chưa rõ kết cấu'),
+    bedrooms:so(lab('Số phòng ngủ'))||so(p.bedrooms),bathrooms:so(lab('Số toilet'))||so(p.bathrooms),structure:tang?tang+' tầng':(p.structure&&p.structure.length<=40?p.structure:'Chưa rõ kết cấu'),
     direction:directions.find(d=>d.toLowerCase()===dir.toLowerCase())||p.direction,legal:p.legal,view:'',furnishing:'',
     commission:'',rentCommission:'',notes:raw,images:(r.anhLink||[]).slice(0,12),mapLink:(r.link||raw.match(MAP_LINK)?.[0]||'').replace(/[).,;\]]+$/,''),ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
   if(x.area!=='') x.area=Number(x.area);
@@ -1149,6 +1151,9 @@ $('#rescan').onclick=async()=>{
     if(f.hasLease && (x.hasLease!=='yes'||badUsd) && !f.needArea) {
       Object.assign(next,{hasLease:'yes',leasePrice:f.leasePrice,leaseUnit:f.leaseUnit});what.push('HĐT: '+leaseLabel(next));
     }
+    const p=parseListing(x.notes||'',directions);
+    if(x.type!=='Đất xây'&&(!x.structure||x.structure==='Chưa rõ kết cấu')&&p.structure&&p.structure.length<=40) {next.structure=p.structure;what.push('Kết cấu: '+p.structure);}
+    for(const [k,label] of [['bedrooms','PN'],['bathrooms','WC']]) if(!Number(x[k])&&p[k]) {next[k]=Number(p[k]);what.push(label+': '+p[k]);}
     if(what.length) { next.title=title(next); scanList.push({next,what}); }
   }
   $('#scan-list').innerHTML=(scanList.map((c,i)=>'<label class="scan-row"><input type="checkbox" checked data-i="'+i+'"><span><b>'+esc(c.next.address||c.next.title)+'</b><br>'+c.what.map(esc).join('<br>')+'</span></label>').join('')||'<p>Không có căn nào cần sửa.</p>')+
