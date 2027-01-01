@@ -10,7 +10,7 @@
 <div class="top-inner">
     <a class="brand" href="/"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 15 16 6l11 9v12H5zM12 27v-9h8v9" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span>Sổ Nhà<small>REAL ESTATE WORKSPACE</small></span></a>
     <nav class="tabs"><button class="active" id="inventory-tab">Giỏ hàng</button><button id="map-tab">Bản đồ</button><button id="khach-tab">Khách</button><button id="fb-tab">Đăng FB</button></nav>
-  <div class="account"><button type="button" id="menu-btn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="hello">Tài khoản</span> ▾</button>
+  <div class="account"><button type="button" id="menu-btn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span id="hello">Tài khoản</span></button>
     <div id="menu" hidden>
       <div id="menu-name">Tài khoản</div>
       <button type="button" id="import-btn">⬆ Nhập hàng từ file</button>
@@ -36,7 +36,7 @@
           <select id="filter-lease" aria-label="Hợp đồng thuê"><option value="">HĐT</option><option value="yes">Có HĐT</option><option value="no">Không HĐT</option></select>
           <button type="button" id="adv-toggle">Bộ lọc nâng cao ▾</button><div class="ranges"><span class="range-pair"><b>DT m²</b><input id="min-area" inputmode="decimal" placeholder="từ" aria-label="DT m² từ"><input id="max-area" inputmode="decimal" placeholder="đến" aria-label="DT m² đến"></span><span class="range-pair"><b>Ngang</b><input id="min-width" inputmode="decimal" placeholder="từ" aria-label="Ngang từ"><input id="max-width" inputmode="decimal" placeholder="đến" aria-label="Ngang đến"></span><span class="range-pair"><b>Dài</b><input id="min-length" inputmode="decimal" placeholder="từ" aria-label="Dài từ"><input id="max-length" inputmode="decimal" placeholder="đến" aria-label="Dài đến"></span></div>
         </div>
-        <div class="import-bar"><span id="list-count"></span><label class="check"><input type="checkbox" id="has-photo"> Có hình ảnh</label><select id="sort" aria-label="Sắp xếp"><option value="">Mới nhất</option><option value="up">Giá thấp → cao</option><option value="down">Giá cao → thấp</option></select><input type="file" id="import-file" accept=".json,application/json" hidden></div>
+        <div class="import-bar"><span id="list-count"></span><label class="check"><input type="checkbox" id="has-photo"> Có ảnh</label><select id="sort" aria-label="Sắp xếp"><option value="">Mới nhất</option><option value="up">Giá thấp → cao</option><option value="down">Giá cao → thấp</option></select><input type="file" id="import-file" accept=".json,application/json" hidden></div>
         <div id="cards" class="cards"></div>
         <nav id="pager" aria-label="Chuyển trang" hidden><button type="button" class="secondary" id="pager-first" aria-label="Về trang 1">« 1</button><button type="button" class="secondary" id="pager-prev">← Trước</button><select id="pager-page" aria-label="Chọn trang"></select><button type="button" class="secondary" id="pager-next">Sau →</button></nav>
         
@@ -126,7 +126,7 @@
       <label id="rent-commission" hidden>Phí<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
       <div class="full link-row"><label>Link vị trí<input name="mapLink" placeholder="Dán link Google Maps hoặc toạ độ"></label><button type="button" class="secondary" id="pick-btn">📍 Bản đồ</button></div>
       <label class="full">Ghi chú<textarea name="notes" rows="9"></textarea></label>
-      <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><button type="button" class="secondary" id="paste-photo" style="margin:8px 0">📋 Dán ảnh đã copy (hoặc Ctrl+V)</button><div class="full image-list" id="image-list"></div>
+      <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><div class="full image-list" id="image-list"></div>
     </div>
     <div class="dialog-actions"><button type="button" class="secondary" id="cancel">Hủy</button><button class="primary" type="submit">Lưu sản phẩm</button></div>
   </form></dialog>

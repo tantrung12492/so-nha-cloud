@@ -36,8 +36,15 @@ const changedAt=x=>String(x.updatedAt||x.createdAt||'');
 async function loadAll() {
   const all=new Map();
   for(let offset=0;;offset+=200) {
-    const r=await fetch('/api/listings?offset='+offset), rows=await r.json();
-    if(!r.ok) throw Error(rows.error||'Có lỗi xảy ra.');
+    let rows;
+    for(let tried=1;;tried++) {
+      try {
+        const r=await fetch('/api/listings?offset='+offset);
+        rows=await r.json().catch(()=>({}));
+        if(!r.ok||!Array.isArray(rows)) throw Error(rows.error||'Máy chủ lỗi '+r.status);
+        break;
+      } catch(err) { if(tried===3) throw err; await new Promise(ok=>setTimeout(ok,tried*1500)); }
+    }
     for(const x of rows) all.set(x.id,x);
     if(rows.length!==200) return [...all.values()];
   }
@@ -123,7 +130,7 @@ function render() {
   const pageCount=Math.max(1,Math.ceil(filtered.length/PER_PAGE)); pageNo=Math.min(pageNo,pageCount);
   $('#pager').hidden=pageCount<2;
   $('#pager-page').innerHTML=Array.from({length:pageCount},(_,i)=>'<option value="'+(i+1)+'">Trang '+(i+1)+'/'+pageCount+'</option>').join('');$('#pager-page').value=pageNo;
-  $('#list-count').textContent=filtered.length?'Đang xem '+((pageNo-1)*PER_PAGE+1)+'–'+Math.min(pageNo*PER_PAGE,filtered.length)+' / '+filtered.length+' căn':'0 căn';
+  $('#list-count').innerHTML='Trang '+pageNo+'/'+pageCount+'<span> · '+filtered.length+' căn</span>';
   $('#pager-first').disabled=pageNo===1;
   $('#filter-done').textContent='✓ Xem '+filtered.length+' căn';
   $('#pager-prev').disabled=pageNo===1; $('#pager-next').disabled=pageNo===pageCount;
@@ -388,9 +395,6 @@ document.addEventListener('paste',e=>{if(!$('#editor').open)return;
   if(files.some(f=>f.type.startsWith('image/'))){e.preventDefault();addPhotos(files);}});
 $('#editor').addEventListener('dragover',e=>e.preventDefault());
 $('#editor').addEventListener('drop',e=>{e.preventDefault();addPhotos([...e.dataTransfer.files]);});
-$('#paste-photo').onclick=async()=>{
-  try {const files=[];for(const item of await navigator.clipboard.read()){const type=item.types.find(t=>t.startsWith('image/'));if(type)files.push(new File([await item.getType(type)],'dan.png',{type}));}addPhotos(files);}
-  catch {toast('Trình duyệt chưa cho đọc ảnh đã copy. Trên máy tính bấm Ctrl+V.');}};
 let saving=false;
 form.onsubmit=async e=>{
   e.preventDefault(); if(saving)return; const data=Object.fromEntries(new FormData(form)); data.images=photos;
@@ -519,7 +523,19 @@ $('#reset-filters').onclick=()=>{
   for(const id of ['search','type','min-price','max-price','filter-direction','filter-view','filter-bedrooms','filter-bathrooms','filter-legal','filter-furnishing','filter-lease',...rangeIds]) $('#'+id).value='';
   $('#range-unit').value='billion';$('#has-photo').checked=false;$('#sort').value='';dealFilter='';render();toast('Đã xoá toàn bộ bộ lọc.');
 };
-refresh().catch(()=>toast('Không tải được giỏ hàng.'));
+let loadFailed=false;
+function firstLoad() {
+  loadFailed=false;
+  refresh().catch(err=>{
+    loadFailed=true;
+    $('#cards').innerHTML='<div class="load-error"><p>Không tải được giỏ hàng ('+esc(err.message)+'). Hàng vẫn còn trên máy chủ.</p><button type="button" class="primary" data-retry>Thử lại</button></div>';
+    $('[data-retry]').onclick=firstLoad;
+  });
+}
+firstLoad();
+// Máy ngủ dậy hoặc có mạng lại thì tự tải lại
+addEventListener('online',()=>{if(loadFailed) firstLoad();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loadFailed) firstLoad();});
 fetch('/api/settings').then(r=>r.json()).then(s=>{settings={contact:s.contact||'',groups:s.groups||[]};}).catch(()=>toast('Không tải được cài đặt.'));
 
 // Nút back điện thoại: đóng cửa sổ / quay về giỏ hàng
@@ -1011,11 +1027,22 @@ async function loadPhotos(x,miss) {
   }));
   x.images=out.filter(Boolean);
 }
-function viTriAddress(s) {
-  const lines=String(s).split('\n').map(l=>l.trim()).filter(Boolean);
-  const get=n=>lines.map(l=>l.match(new RegExp('^'+n+'\\s*:\\s*(.+)$','i'))?.[1]).find(Boolean)||'';
-  const street=get('Đường')||lines.find(l=>!l.includes(':'))||'', ward=get('Phường');
-  return [[get('Số nhà'),street].filter(Boolean).join(' '),ward&&'P. '+ward,get('Quận')].filter(Boolean).join(', ');
+// Phường cũ thuộc Quận 2
+const Q2_WARDS=['Bình Trưng Đông','Bình Trưng Tây','Thạnh Mỹ Lợi','An Lợi Đông','Thảo Điền','An Khánh','Bình Khánh','Bình An','Thủ Thiêm','Cát Lái','An Phú'];
+// raw: cả ghi chú; dòng nào có số nhà + tên đường kèm phường rõ ràng thì ưu tiên phường đó
+function viTriAddress(s,raw) {
+  const parts=String(s).split(/[\n,]/).map(l=>l.trim()).filter(Boolean);
+  const get=n=>parts.map(l=>l.match(new RegExp('^'+n+'\\s*:\\s*(.+)$','i'))?.[1]).find(Boolean)||'';
+  const area=/^(phường|p\.|xã|quận|q\.|tỉnh|thành phố|tp)/i;
+  const street=get('Đường')||parts.find(l=>!l.includes(':')&&!area.test(l))||'', number=get('Số nhà');
+  let ward=get('Phường')||(parts.find(l=>/^phường\s/i.test(l))||'').replace(/^phường\s+/i,''), district=get('Quận');
+  const core=plain(street).replace(/^duong\s+(?:so\s+)?/,''), has=(line,v)=>new RegExp('(^|[^\\w/])'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\w/])').test(line);
+  if(number&&core) for(const line of plain(raw).split('\n')) {
+    if(/^vi tri/.test(line)||!has(line,plain(number))||!has(line,core)) continue;
+    const found=Q2_WARDS.find(w=>new RegExp('(?:phuong|p\\.)\\s*'+plain(w)+'(?![a-z])').test(line));
+    if(found) {ward=found;district='Quận 2';break;}
+  }
+  return [[number,street].filter(Boolean).join(' '),ward&&'P. '+ward,district].filter(Boolean).join(', ');
 }
 function importItem(r) {
   const loc=String(r.viTri||''), raw=(loc?'Vị trí: '+loc.replace(/\n+/g,', ')+'\n':'')+String(r.chiTiet||''), p=parseListing(raw,directions);
@@ -1024,7 +1051,7 @@ function importItem(r) {
   const gia=String(r.gia||'').toLowerCase(), price=so(gia)||0, ty=/t[ỷỉ]/.test(gia);
   const deal=ty||price>=200?'Bán':'Thuê', tang=so(lab('Số tầng'));
   const dir=lab('Hướng nhà');
-  const x={type:p.type,deal,price,priceUnit:ty?'billion':'million',address:viTriAddress(loc)||p.address.replace(/^.*?(địa chỉ|đc)\s*[:=]\s*/i,'')||'Tin '+r.maTin,
+  const x={type:p.type,deal,price,priceUnit:ty?'billion':'million',address:viTriAddress(loc,raw)||p.address.replace(/^.*?(địa chỉ|đc)\s*[:=]\s*/i,'')||'Tin '+r.maTin,
     area:p.area||so(lab('DT đất')),actualArea:p.actualArea?Number(p.actualArea):'',width:so(lab('Ngang'))||so(p.width),length:so(lab('Dài'))||so(p.length),
     bedrooms:so(lab('Số phòng ngủ'))||so(p.bedrooms),bathrooms:so(lab('Số toilet'))||so(p.bathrooms),structure:tang?tang+' tầng':(p.structure&&p.structure.length<=40?p.structure:'Chưa rõ kết cấu'),
     direction:directions.find(d=>d.toLowerCase()===dir.toLowerCase())||p.direction,legal:p.legal,view:'',furnishing:'',
@@ -1036,10 +1063,17 @@ function importItem(r) {
   x[x.deal==='Bán'?'commission':'rentCommission']=so(r.phiMG);
   x.title=title(x); return x;
 }
-let busy=false;
+let busy=false, wake=null;
+async function keepAwake() {
+  try {
+    if(busy&&!document.hidden&&!wake) { wake=await navigator.wakeLock?.request('screen')||null; wake?.addEventListener('release',()=>wake=null); }
+    else if(!busy&&wake) { await wake.release(); wake=null; }
+  } catch {}
+}
+document.addEventListener('visibilitychange',keepAwake);
 addEventListener('beforeunload',e=>{if(busy) e.preventDefault();});
 function setBusy(text) {
-  busy=Boolean(text);
+  busy=Boolean(text);keepAwake();
   $('#busy').textContent=text?text+' · đừng tắt trang':'';$('#busy').hidden=!text;
   for(const id of ['import-btn','import-undo','rescan','clean-photos']) $('#'+id).disabled=busy;
 }
@@ -1154,6 +1188,11 @@ $('#rescan').onclick=async()=>{
     const p=parseListing(x.notes||'',directions);
     if(x.type!=='Đất xây'&&(!x.structure||x.structure==='Chưa rõ kết cấu')&&p.structure&&p.structure.length<=40) {next.structure=p.structure;what.push('Kết cấu: '+p.structure);}
     for(const [k,label] of [['bedrooms','PN'],['bathrooms','WC']]) if(!Number(x[k])&&p[k]) {next[k]=Number(p[k]);what.push(label+': '+p[k]);}
+    const loc=x.sourceId&&(x.notes||'').match(/^Vị trí:\s*(.+)$/m)?.[1];
+    if(loc) {
+      const full=viTriAddress(loc,x.notes), base=viTriAddress(loc,'');
+      if(full&&full!==x.address&&(x.address===base||full.startsWith(x.address))) {next.address=full;what.push('Địa chỉ: '+x.address+' → '+full);}
+    }
     if(what.length) { next.title=title(next); scanList.push({next,what}); }
   }
   $('#scan-list').innerHTML=(scanList.map((c,i)=>'<label class="scan-row"><input type="checkbox" checked data-i="'+i+'"><span><b>'+esc(c.next.address||c.next.title)+'</b><br>'+c.what.map(esc).join('<br>')+'</span></label>').join('')||'<p>Không có căn nào cần sửa.</p>')+

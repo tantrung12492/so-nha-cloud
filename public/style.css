@@ -583,4 +583,11 @@ dialog[open]{animation-duration:.28s}
 .site-foot{display:flex;justify-content:center;align-items:center;gap:12px;padding:16px;border-top:1px solid #d5e4ef;color:#6a8296;font-size:13px}
 .site-foot img{border-radius:9px}.site-foot b{display:block;color:#17364f;font-size:15px}
 .site-foot span{display:block}.site-foot a{color:#0877b8;font-weight:700;text-decoration:none}.site-foot small{display:block;margin-top:4px;font-size:11px}
-@media(max-width:600px){#list-count{flex:1 0 100%}.site-foot{padding-bottom:84px}}
+@media(max-width:600px){.site-foot{padding-bottom:84px}}
+/* Icon tài khoản: mũi tên gắn vào góc icon */
+#menu-btn{position:relative}
+#menu-btn svg{width:44px;height:44px;padding:9px}
+#menu-btn::after{content:"";position:absolute;left:34px;bottom:4px;width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:#087bb8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/12px no-repeat}
+.load-error{grid-column:1/-1;text-align:center;padding:30px 10px}
+@media(max-width:600px){#menu-btn svg{width:52px;height:52px;padding:11px}#menu-btn::after{left:40px}
+  #list-count{flex:0 0 auto;white-space:nowrap}#list-count span{display:none}.import-bar{flex-wrap:nowrap;gap:8px}.check{white-space:nowrap}#sort{min-width:0}}
