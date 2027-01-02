@@ -593,6 +593,8 @@ $('#cards').addEventListener('load',e=>{
 const day=t=>t?new Date(t).toLocaleDateString('vi-VN'):'';
 function decorate(){document.querySelectorAll('#cards .card').forEach(card=>{const x=items.find(v=>v.id===card.dataset.id);if(!x)return;
   const im=x.images||[],cover=card.querySelector('.cover');
+  const stamp={'Đã giao dịch':'sold','Tạm ngưng':'paused'}[x.status];
+  if(stamp) {card.classList.add('off',stamp);cover.insertAdjacentHTML('beforeend','<span class="stamp">'+esc(x.status)+'</span>');}
   if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span>'+cardImg(x,i+1,'')+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
   card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="card-meta">'+(commissionLabel(x)?'<span class="commission-tag">'+esc(commissionLabel(x))+'</span>':'')+'<div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div></div>');});}
 
