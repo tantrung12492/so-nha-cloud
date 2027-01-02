@@ -887,11 +887,37 @@ function loadLeaflet() {
     document.head.append(css,js);
   });
 }
+// Lớp nền bản đồ: đường (OpenStreetMap) hoặc vệ tinh (Esri). Nhớ lựa chọn, áp cho cả bản đồ chính lẫn lúc ghim vị trí
+const baseMaps=[];
+let satellite=false;
+try { satellite=localStorage.getItem('sonha-satellite')==='1'; } catch {}
+function paintBase(b) {
+  b.map.removeLayer(satellite?b.street:b.sat);
+  (satellite?b.sat:b.street).addTo(b.map);
+  b.button.textContent=satellite?'Bản đồ':'Vệ tinh'; // chữ trên nút là lớp sẽ chuyển sang
+}
+function addBaseLayers(m) {
+  const b={map:m,
+    street:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),
+    sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Ảnh © Esri, Maxar, Earthstar Geographics'})};
+  const control=L.control({position:'topleft'});
+  control.onAdd=()=>{
+    const button=b.button=L.DomUtil.create('button','base-toggle');button.type='button';
+    L.DomEvent.disableClickPropagation(button);
+    button.onclick=()=>{
+      satellite=!satellite;
+      try { localStorage.setItem('sonha-satellite',satellite?'1':'0'); } catch {}
+      baseMaps.forEach(paintBase);
+    };
+    return button;
+  };
+  control.addTo(m);baseMaps.push(b);paintBase(b);
+}
 async function showMap() {
   await loadLeaflet();
   if(!map) {
     map=L.map('map').setView([10.78,106.72],12);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    addBaseLayers(map);
     pins=L.layerGroup().addTo(map);
     map.attributionControl.setPrefix(false); // bỏ chữ Leaflet, vẫn giữ ghi công OpenStreetMap
   }
@@ -1263,7 +1289,7 @@ $('#pick-btn').onclick=async()=>{
   $('#pick-dialog').showModal();
   if(!pickMap) {
     pickMap=L.map('pick-map');
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(pickMap);
+    addBaseLayers(pickMap);
     pickMap.attributionControl.setPrefix(false);
   }
   pickMap.invalidateSize();

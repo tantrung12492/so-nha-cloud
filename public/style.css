@@ -617,3 +617,6 @@ dialog[open]{animation-duration:.28s}
 #map-filter-body{padding:3px}
 #map-filter .filters.filters{grid-template-columns:minmax(0,1fr)}
 #map-filter .filters.filters #type{width:100%}
+
+/* Nút chuyển Bản đồ / Vệ tinh, nằm dưới nút + − */
+.base-toggle{background:#fff;color:#123;border:1px solid #0003;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;box-shadow:0 2px 8px #0003;cursor:pointer}
