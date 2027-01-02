@@ -3,19 +3,30 @@
   const refs=new Map();
   let session=null, cloud=false;
     // Giữ nguyên link ảnh đã ký (còn hạn) để trình duyệt dùng lại ảnh trong cache, khỏi tải lại
-  const URL_KEY='sonha-photo-urls', KEEP=20*3600*1000;
+  const URL_KEY='sonha-photo-urls-7d', KEEP=6*86400*1000;
+  try { localStorage.removeItem('sonha-photo-urls'); } catch {} // link kiểu cũ chỉ sống 24 giờ
+  // Thu ảnh còn cạnh dài 800px cho thẻ ngoài danh sách
+  window.sonhaThumb=async src=>{
+    const img=new Image();img.src=src;await img.decode();
+    const s=Math.min(1,800/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.75);
+  };
   function keepUrls(rows) {
     let cache={};
     try { cache=JSON.parse(localStorage.getItem(URL_KEY))||{}; } catch {}
     const now=Date.now();
     for(const ref in cache) if(!(now-cache[ref][1]<KEEP)) delete cache[ref];
-    for(const row of rows) (row.images||[]).forEach((url,i)=>{
-      const ref=row.imageRefs?.[i];
-      if(!ref||!url) return;
-      cache[ref]||=[url,now];
-      row.images[i]=cache[ref][0];
-      refs.set(cache[ref][0],ref);
-    });
+    const kept=(key,url)=>(cache[key]||=[url,now])[0];
+    for(const row of rows) {
+      (row.images||[]).forEach((url,i)=>{
+        const ref=row.imageRefs?.[i];
+        if(!ref||!url) return;
+        row.images[i]=kept(ref,url);
+        refs.set(row.images[i],ref);
+      });
+      (row.thumbs||[]).forEach((url,i)=>{ if(url) row.thumbs[i]=kept(row.imageRefs[i]+'_t',url); });
+    }
     try { localStorage.setItem(URL_KEY,JSON.stringify(cache)); } catch {}
     return rows;
   }
@@ -54,7 +65,7 @@
             const i=n++, image=data.images[i];
             if(refs.has(image)) images[i]=refs.get(image);
             else if(/^data:image\/jpeg;base64,/.test(image)) {
-              const r=await window.fetch('/api/photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:image})});
+              const r=await window.fetch('/api/photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:image,thumb:i<3?await window.sonhaThumb(image).catch(()=>undefined):undefined})});
               const result=await r.json();
               if(!r.ok) throw Error(result.error||'Không tải được ảnh.');
               refs.set(image,result.ref);images[i]=result.ref;

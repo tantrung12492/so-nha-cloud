@@ -128,7 +128,7 @@ function render() {
   $('#pager-prev').disabled=pageNo===1; $('#pager-next').disabled=pageNo===pageCount;
   $('#import-undo').hidden=!items.some(x=>x.sourceId);
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
-  $('#cards').innerHTML=filtered.length ? filtered.slice((pageNo-1)*PER_PAGE,pageNo*PER_PAGE).map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img loading="lazy" decoding="async" alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).filter(v=>String(v).length<=40).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
+  $('#cards').innerHTML=filtered.length ? filtered.slice((pageNo-1)*PER_PAGE,pageNo*PER_PAGE).map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?cardImg(x,0,'Ảnh sản phẩm'):art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).filter(v=>String(v).length<=40).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
   filterBadge();
   if(!$('#map-page').hidden) showMap().catch(err=>toast(err.message));
@@ -574,10 +574,26 @@ form.addEventListener('invalid',e=>{e.preventDefault();if(jumping)return;jumping
 form.addEventListener('input',e=>e.target.closest('label')?.classList.remove('bad'));
 
 // Thẻ sản phẩm: 3 ảnh, mã căn, ngày cập nhật
+// Thẻ dùng ảnh nhỏ; căn cũ chưa có thì hiện ảnh gốc rồi tạo ảnh nhỏ cho lần sau
+function cardImg(x,i,alt) {
+  const small=x.thumbs?.[i], ref=x.imageRefs?.[i];
+  return '<img loading="lazy" decoding="async" alt="'+alt+'" src="'+esc(small||x.images[i])+'"'+(!small&&ref?' data-thumb="'+esc(ref)+'"':'')+'>';
+}
+const thumbSeen=new Set(); let thumbJob=Promise.resolve();
+$('#cards').addEventListener('load',e=>{
+  const ref=e.target.dataset?.thumb, src=e.target.src;
+  if(!ref||!src||thumbSeen.has(ref)) return;
+  thumbSeen.add(ref);
+  thumbJob=thumbJob.then(async()=>{ // từng ảnh một để không làm chậm lúc đang lướt
+    const blob=URL.createObjectURL(await (await fetch(src)).blob());
+    try { await fetch('/api/thumbs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref,data:await window.sonhaThumb(blob)})}); }
+    finally { URL.revokeObjectURL(blob); }
+  }).catch(()=>{});
+},true);
 const day=t=>t?new Date(t).toLocaleDateString('vi-VN'):'';
 function decorate(){document.querySelectorAll('#cards .card').forEach(card=>{const x=items.find(v=>v.id===card.dataset.id);if(!x)return;
   const im=x.images||[],cover=card.querySelector('.cover');
-  if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span><img loading="lazy" decoding="async" alt="" src="'+esc(p)+'">'+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
+  if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span>'+cardImg(x,i+1,'')+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
   card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="card-meta">'+(commissionLabel(x)?'<span class="commission-tag">'+esc(commissionLabel(x))+'</span>':'')+'<div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div></div>');});}
 
 // Khách hàng (giao diện theo bản quản lý khách cũ)
