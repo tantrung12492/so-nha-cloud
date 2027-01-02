@@ -2,7 +2,24 @@
   const nativeFetch=window.fetch.bind(window);
   const refs=new Map();
   let session=null, cloud=false;
-    function saved() {
+    // Giữ nguyên link ảnh đã ký (còn hạn) để trình duyệt dùng lại ảnh trong cache, khỏi tải lại
+  const URL_KEY='sonha-photo-urls', KEEP=20*3600*1000;
+  function keepUrls(rows) {
+    let cache={};
+    try { cache=JSON.parse(localStorage.getItem(URL_KEY))||{}; } catch {}
+    const now=Date.now();
+    for(const ref in cache) if(!(now-cache[ref][1]<KEEP)) delete cache[ref];
+    for(const row of rows) (row.images||[]).forEach((url,i)=>{
+      const ref=row.imageRefs?.[i];
+      if(!ref||!url) return;
+      cache[ref]||=[url,now];
+      row.images[i]=cache[ref][0];
+      refs.set(cache[ref][0],ref);
+    });
+    try { localStorage.setItem(URL_KEY,JSON.stringify(cache)); } catch {}
+    return rows;
+  }
+  function saved() {
     try { return JSON.parse(localStorage.getItem('sonha-session')||'null'); } catch { return null; }
   }
   session=saved();
@@ -11,7 +28,7 @@
     if(window.sonhaNoSave) return;
     try {
       if(s) localStorage.setItem('sonha-session',JSON.stringify(s));
-      else localStorage.removeItem('sonha-session');
+      else { localStorage.removeItem('sonha-session');localStorage.removeItem(URL_KEY); }
     } catch {}
   }
   async function refresh() {
@@ -59,7 +76,7 @@
     }
     if(response.ok && url.split('?')[0]==='/api/listings' && method==='GET') {
       const rows=await response.clone().json();
-      for(const row of rows) (row.images||[]).forEach((url,i)=>{if(url) refs.set(url,row.imageRefs?.[i]);});
+      return new Response(JSON.stringify(keepUrls(rows)),{status:response.status,headers:{'Content-Type':'application/json'}});
     }
     return response;
   };

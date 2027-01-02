@@ -16,20 +16,6 @@ async function api(method,id,body) {
   const r=await fetch('/api/listings'+(id?'/'+id:''),{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   const data=await r.json(); if(!r.ok) throw Error(data.error || 'Có lỗi xảy ra.'); return data;
 }
-const signedUrlCache=new Map();
-function reuseSignedUrls(rows) {
-  return rows.map(row=>{
-    if(!Array.isArray(row.imageRefs)||!Array.isArray(row.images)) return row;
-    const images=row.images.map((url,i)=>{
-      const ref=row.imageRefs[i];
-      if(!ref) return url;
-      if(signedUrlCache.has(ref)) return signedUrlCache.get(ref);
-      if(url) signedUrlCache.set(ref,url);
-      return url;
-    });
-    return {...row,images};
-  });
-}
 // Căn vừa sửa hoặc vừa thêm nằm trên đầu
 const changedAt=x=>String(x.updatedAt||x.createdAt||'');
 // Tải từng đợt 200 căn để không vượt giới hạn dung lượng một lần trả về
@@ -49,7 +35,12 @@ async function loadAll() {
     if(rows.length!==200) return [...all.values()];
   }
 }
-async function refresh() { items=reuseSignedUrls(await loadAll()).sort((a,b)=>changedAt(b).localeCompare(changedAt(a))); render(); }
+let loadSeq=0;
+async function refresh() {
+  const seq=++loadSeq, rows=await loadAll();
+  if(seq!==loadSeq) return; // đã có lần tải mới hơn, bỏ kết quả cũ
+  items=rows.sort((a,b)=>changedAt(b).localeCompare(changedAt(a))); render();
+}
 async function saveSettings() {
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});
   if(!r.ok)throw Error('Không lưu được cài đặt.');
@@ -94,7 +85,8 @@ function rangeValue(x,unit) {
 function filterBadge() {
   const n=[...document.querySelectorAll('.filter-toolbar input, .filter-toolbar select, #type')].filter(e=>e.id!=='range-unit'&&e.value).length;
   const all=n+(dealFilter?1:0)+($('#search').value?1:0);
-  $('#map-filter-btn').textContent=all?'Lọc ('+all+')':'Lọc';
+  $('#map-filter-count').textContent=all;$('#map-filter-count').hidden=!all;
+  $('#map-filter-btn').classList.toggle('on',all>0);
   const adv=['direction','view','bedrooms','bathrooms','legal','furnishing','lease'].filter(k=>$('#filter-'+k).value).length;
   $('#adv-toggle').textContent='Bộ lọc nâng cao'+(adv?' ('+adv+')':'')+($('.extra-filters').classList.contains('adv')?' ▴':' ▾');
   $('#filter-count').textContent=n;$('#filter-count').hidden=!n;
@@ -136,7 +128,7 @@ function render() {
   $('#pager-prev').disabled=pageNo===1; $('#pager-next').disabled=pageNo===pageCount;
   $('#import-undo').hidden=!items.some(x=>x.sourceId);
   document.querySelectorAll('[data-deal]').forEach(b=>b.classList.toggle('selected',b.dataset.deal===dealFilter));
-  $('#cards').innerHTML=filtered.length ? filtered.slice((pageNo-1)*PER_PAGE,pageNo*PER_PAGE).map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).filter(v=>String(v).length<=40).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
+  $('#cards').innerHTML=filtered.length ? filtered.slice((pageNo-1)*PER_PAGE,pageNo*PER_PAGE).map(x=>'<article class="card" data-id="'+esc(x.id)+'" tabindex="0" role="button" aria-label="Mở '+esc(title(x))+'"><div class="cover">'+(x.images?.length?'<img loading="lazy" decoding="async" alt="Ảnh sản phẩm" src="'+esc(x.images[0])+'">':art(x))+'<div class="badges"><span class="badge deal '+(x.deal==='Thuê'?'rent':'')+'">'+esc(x.deal)+'</span><span class="badge">'+esc(x.type)+'</span></div><span class="cover-price">'+esc(priceLabel(x))+'</span></div><div class="card-body"><div class="card-heading"><h3>'+esc(title(x))+'</h3>'+'</div><div class="features">'+features(x).filter(v=>String(v).length<=40).map(pill).join('')+'</div><div class="tags">'+tags(x).map(v=>'<span class="tag '+tagClass(v)+'">'+esc(v)+'</span>').join('')+'</div><div class="card-actions"><button data-action="zalo">Share</button><button class="fb-btn" data-action="fb">FB</button><button class="delete" data-action="delete">Xóa</button></div></div></article>').join('') : '<div class="empty">Chưa có sản phẩm phù hợp. Thêm sản phẩm hoặc thay đổi bộ lọc.</div>';
   decorate();
   filterBadge();
   if(!$('#map-page').hidden) showMap().catch(err=>toast(err.message));
@@ -156,7 +148,7 @@ function syncForm() {
   field('legal').disabled=!sale; field('hasLease').disabled=!sale;
   field('leasePrice').disabled=!lease; field('leaseUnit').disabled=!lease;
   for(const n of ['area','width','length','address']) field(n).required=true;
-  field('structure').required=['Nhà phố','Biệt thự','Shophouse'].includes(field('type').value);
+  field('structure').required=['Nhà phố','Biệt thự'].includes(field('type').value);
   field('legal').required=sale; field('leasePrice').required=lease; field('commission').required=false; field('rentCommission').required=false;
 }
 function priceUnits(preferred) {
@@ -241,6 +233,18 @@ field('deal').onchange=()=>{priceUnits();syncForm();};
 field('hasLease').onchange=syncForm;
 options(field('direction'),directions,'Chọn hướng');
 options($('#filter-direction'),directions,'Hướng');
+// Loại hình theo chữ trong tin. Phải giữ dấu: "đất trống" khác "đất trong hẻm", "đất trồng cây"
+function findType(raw) {
+  const s=String(raw||'').normalize('NFC').toLowerCase();
+  if(/(?<!\p{L})đất trống(?!\p{L})/u.test(s)) return 'Đất xây';
+  const at=re=>{const m=re.exec(s);return m?m.index:Infinity;};
+  const found=[
+    ['Biệt thự',at(/(?<!khu |khu vực )(?:biệt thự|biet thu)/)],
+    ['Nhà phố',at(/(?<!khu |khu vực )(?:nhà phố|nha pho)/)],
+    ['Đất xây',at(/(?<!\p{L})(?:đất nền|đất xây|bán đất|lô đất|nền đất|dat nen|dat xay|ban dat|lo dat)(?!\p{L})/u)]
+  ].sort((a,b)=>a[1]-b[1])[0]; // nhiều loại thì lấy chữ xuất hiện trước (thường là tiêu đề)
+  return found[1]===Infinity?'':found[0];
+}
 // Đọc tin copy từ Zalo, trả về các ô cần điền
 function parseListing(raw,directions){
   const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
@@ -248,7 +252,7 @@ function parseListing(raw,directions){
   const N='(\\d+(?:[.,]\\d+)?)',num=v=>v.replace(',','.'),find=(re,s=t)=>{const m=s.match(re);return m?num(m[1]):'';};
   const out={};
   const dims=t.match(new RegExp(N+'\\s*m?\\s*[x×*]\\s*'+N+'(?!\\d|\\s*(?:pn|wc))'));
-  out.type=/shophouse/.test(t)?'Shophouse':/biet thu/.test(t)?'Biệt thự':/dat nen|dat xay|ban dat|lo dat/.test(t)?'Đất xây':'Nhà phố';
+  out.type=findType(raw)||'Nhà phố';
   const selling=/gia ban|can ban|gui ban|chot ban|(^|\n)\W*ban\b/.test(t);
   out.deal=!selling&&/cho thue|gia thue|can thue/.test(t)?'Thuê':'Bán';
   out.bedrooms=find(/(\d+)\s*(?:pn\b|phong ngu|ngu\b)/);
@@ -345,6 +349,7 @@ const MAP_LINK=/https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.
 function applyParsed(v,raw) {
   const link=raw.match(MAP_LINK)?.[0]; if(link) field('mapLink').value=link.replace(/[).,;\]]+$/,'');
   const set=k=>{if(field(k)&&v[k]!==undefined)field(k).value=v[k]??'';};
+  v={...v,type:findType(raw)||(v.type==='Shophouse'?'Nhà phố':v.type)};
   set('type');set('deal');priceUnits();syncForm();
   for(const k of ['area','actualArea','width','length','structure','address'])set(k);
   for(const k of ['bedrooms','bathrooms','price','priceUnit','legal','direction','view','furnishing'])set(k);
@@ -410,7 +415,8 @@ form.onsubmit=async e=>{
   data.title=title(data);
   const old=items.find(x=>x.id===editing); for(const k of ['sourceId','importBatch']) if(old?.[k]) data[k]=old[k];
   const button=form.querySelector('[type="submit"]');saving=true;button.disabled=true;button.textContent='Đang lưu...';
-  try {const out=await api(editing?'PUT':'POST',editing,data);$('#editor').close();pageNo=1;await refresh();toast('Đã lưu sản phẩm.');
+  try {const out=await api(editing?'PUT':'POST',editing,data);$('#editor').close();if(!editing) pageNo=1; // sửa căn thì đứng yên trang đang xem
+    await refresh().then(()=>toast('Đã lưu sản phẩm.'),()=>toast('Đã lưu, nhưng chưa tải lại được danh sách. Đừng lưu lần nữa.'));
     if(out.noCoords) alert('Đã lưu, nhưng link vị trí không có toạ độ nên chưa lên bản đồ. Giữ ngón tay trên Google Maps, copy toạ độ rồi dán vào ô Link vị trí.');}catch(err){toast(err.message);}
   finally {saving=false;button.disabled=false;button.textContent='Lưu sản phẩm';}
 };
@@ -564,7 +570,7 @@ form.addEventListener('input',e=>e.target.closest('label')?.classList.remove('ba
 const day=t=>t?new Date(t).toLocaleDateString('vi-VN'):'';
 function decorate(){document.querySelectorAll('#cards .card').forEach(card=>{const x=items.find(v=>v.id===card.dataset.id);if(!x)return;
   const im=x.images||[],cover=card.querySelector('.cover');
-  if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span><img alt="" src="'+esc(p)+'">'+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
+  if(im.length>1){cover.classList.add('multi');cover.insertAdjacentHTML('beforeend','<div class="side">'+im.slice(1,3).map((p,i)=>'<span><img loading="lazy" decoding="async" alt="" src="'+esc(p)+'">'+(i===1&&im.length>3?'<b>+'+(im.length-3)+'</b>':'')+'</span>').join('')+'</div>');cover.querySelectorAll('.badges,.cover-price').forEach(n=>{n.style.zIndex=2;});}
   card.querySelector('.card-actions').insertAdjacentHTML('beforebegin','<div class="card-meta">'+(commissionLabel(x)?'<span class="commission-tag">'+esc(commissionLabel(x))+'</span>':'')+'<div class="upd">Cập nhật '+day(x.updatedAt||x.createdAt)+(x.status&&x.status!=='Đang giao dịch'?' · <b>'+esc(x.status)+'</b>':'')+'</div></div>');});}
 
 // Khách hàng (giao diện theo bản quản lý khách cũ)
@@ -1186,7 +1192,9 @@ $('#rescan').onclick=async()=>{
       Object.assign(next,{hasLease:'yes',leasePrice:f.leasePrice,leaseUnit:f.leaseUnit});what.push('HĐT: '+leaseLabel(next));
     }
     const p=parseListing(x.notes||'',directions);
-    if(x.type!=='Đất xây'&&(!x.structure||x.structure==='Chưa rõ kết cấu')&&p.structure&&p.structure.length<=40) {next.structure=p.structure;what.push('Kết cấu: '+p.structure);}
+    const type=findType(x.notes);
+    if(type&&type!==x.type) {next.type=type;what.push('Loại hình: '+x.type+' → '+type);}
+    if(next.type!=='Đất xây'&&(!x.structure||x.structure==='Chưa rõ kết cấu')&&p.structure&&p.structure.length<=40) {next.structure=p.structure;what.push('Kết cấu: '+p.structure);}
     for(const [k,label] of [['bedrooms','PN'],['bathrooms','WC']]) if(!Number(x[k])&&p[k]) {next[k]=Number(p[k]);what.push(label+': '+p[k]);}
     const loc=x.sourceId&&(x.notes||'').match(/^Vị trí:\s*(.+)$/m)?.[1];
     if(loc) {

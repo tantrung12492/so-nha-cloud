@@ -600,3 +600,12 @@ dialog[open]{animation-duration:.28s}
   #menu-btn{gap:8px;font-size:14px;line-height:1.2}
   #hello{font-size:14px;line-height:1.2}
 }
+
+/* Nút lọc trên bản đồ: cùng icon với giỏ hàng; đang lọc thì xanh + số đỏ */
+#map-filter-btn{display:grid;place-items:center;width:48px;height:48px;padding:0}
+#map-filter-btn.on{background:#0877b8;border-color:#0877b8;color:#fff}
+#map-filter-count{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#b32935;color:#fff;font-size:12px;line-height:20px}
+#map-filter-count[hidden]{display:none}
+/* Cửa sổ PC hẹp (vd đang mở F12): tab xuống hẳn một hàng riêng, chữ không rớt dòng */
+.top-inner .tabs button{white-space:nowrap}
+@media(min-width:601px) and (max-width:900px){.top-inner{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.account{margin-left:auto}.top-inner .tabs{order:3;width:100%;flex-wrap:nowrap}.top-inner .tabs button{flex:1}}
