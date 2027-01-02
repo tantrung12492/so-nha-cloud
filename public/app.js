@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const form = $('#listing-form');
 const field = n => form.elements.namedItem(n);
-const PER_PAGE=20;
+const PER_PAGE=20, MAX_PHOTOS=8;
 let pageNo=1, pageSig='';
 let shown = [], items = [], editing = null, selected = null, deleting = null, photos = [], dealFilter = '', toastTimer;
 let settings={contact:'',groups:[]}, zaloItem=null, ownerPhones=[], galleryImages=[], galleryIndex=0;
@@ -385,9 +385,9 @@ function addPhotos(files) {
   files=files.filter(f=>f.type.startsWith('image/'));
   if(!files.length) return toast('Không thấy ảnh. Copy ảnh rồi thử lại.');
   photoQueue=photoQueue.then(async()=>{
-    const room=12-photos.length;
+    const room=Math.max(0,MAX_PHOTOS-photos.length); // căn cũ nhiều hơn giới hạn thì giữ nguyên, chỉ không thêm được
     try {photos.push(...await Promise.all(files.slice(0,room).map(resize)));renderEditorGallery();
-      toast(files.length>room?'Tối đa 12 ảnh, đã bỏ bớt.':'Đã thêm '+files.length+' ảnh ('+photos.length+'/12).');}
+      toast(files.length>room?'Tối đa '+MAX_PHOTOS+' ảnh, đã bỏ bớt.':'Đã thêm '+files.length+' ảnh ('+photos.length+'/'+MAX_PHOTOS+').');}
     catch {toast('Không đọc được ảnh.');}
   });
 }
@@ -1058,7 +1058,7 @@ function importItem(r) {
     area:p.area||so(lab('DT đất')),actualArea:p.actualArea?Number(p.actualArea):'',width:so(lab('Ngang'))||so(p.width),length:so(lab('Dài'))||so(p.length),
     bedrooms:so(lab('Số phòng ngủ'))||so(p.bedrooms),bathrooms:so(lab('Số toilet'))||so(p.bathrooms),structure:tang?tang+' tầng':(p.structure&&p.structure.length<=40?p.structure:'Chưa rõ kết cấu'),
     direction:directions.find(d=>d.toLowerCase()===dir.toLowerCase())||p.direction,legal:p.legal,view:'',furnishing:'',
-    commission:'',rentCommission:'',notes:raw,images:(r.anhLink||[]).slice(0,12),mapLink:(r.link||raw.match(MAP_LINK)?.[0]||'').replace(/[).,;\]]+$/,''),ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
+    commission:'',rentCommission:'',notes:raw,images:(r.anhLink||[]).slice(0,MAX_PHOTOS),mapLink:(r.link||raw.match(MAP_LINK)?.[0]||'').replace(/[).,;\]]+$/,''),ownerPhones:[],ownerPhone:'',sourceId:'HP-'+r.maTin};
   if(x.area!=='') x.area=Number(x.area);
   const f=smartFields({...x,deal:p.deal,price:ty?price:0},raw,r.gia);
   if(f.needArea) x.price=0;
