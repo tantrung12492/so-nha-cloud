@@ -327,9 +327,19 @@ function fixArea(x,raw) {
 function smartFields(x,raw,gia) {
   const out={}, t=plain(raw), g=plain(gia), hdt=findHdt(raw), area=fixArea(x,raw), oldArea=Number(String(x.area||'').replace(',','.'))||0;
   if(area&&area!==oldArea) out.area=area;
-  const rent=/\/\s*thang/.test(g) || /gia (?:cho )?thue|can cho thue|(?:^|\n)\W*cho thue/.test(t);
+  // Dòng "Giá: ... /tháng" (không kèm tỷ, không phải thu nhập/HĐT) là giá thuê
+  const rentLine=t.split(/[\n;]/).find(l=>/^\W*gia\b.*\/\s*thang/.test(l) && !/\d\s*t[yi](?![a-z])|gia ban|thu nhap|hdt/.test(l))||'';
+  const rent=!!rentLine || /\/\s*thang/.test(g) || /gia (?:cho )?thue|can cho thue|(?:^|\n)\W*cho thue/.test(t);
   const hasTy=/\d\s*t[yi](?![a-z])/.test(g) || (x.priceUnit==='billion'&&Number(x.price)>0);
-  if(!rent&&!hasTy) {
+  // Căn đang Thuê chỉ đổi sang Bán khi ghi chú nói rõ giá bán
+  const saleClear=/tr(?:ieu)?\s*\/\s*m|can ban|gia ban/.test(t);
+  // Ghi chú ghi usd/tháng mà đang lưu kiểu khác (vd 130 triệu, hoặc đã lỡ đổi thành Bán) thì trả về usd
+  const usd=rentLine.match(/(?:\$\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:usd|\$))\s*\/\s*thang/);
+  if(usd && x.priceUnit!=='usd' && !saleClear && !/\d\s*t[yi](?![a-z])/.test(t) && (x.deal==='Thuê'||/cho thue/.test(t))) {
+    const s=usd[1]||usd[2], v=Number(/^\d{1,3}([.,]\d{3})+$/.test(s)?s.replace(/[.,]/g,''):s.replace(',','.'));
+    if(v>0) Object.assign(out,{deal:'Thuê',price:v,priceUnit:'usd'});
+  }
+  if(!rent&&!hasTy&&(x.deal!=='Thuê'||saleClear)) {
     const v=x.priceUnit==='million'&&Number(x.price)>0 ? Number(x.price) : millionPrice(g?'gia '+g:raw)||millionPrice(raw);
     const selling=/can ban|gia ban|gui ban|chot ban|(?:^|\n)\W*ban(?![a-z])/.test(t);
     if(v>=30 && v<1000 && (v>=80||selling||hdt)) {
@@ -1178,6 +1188,11 @@ $('#rescan').onclick=async()=>{
   for(const x of items) {
     const f=smartFields(x,x.notes||''), next={...x}, what=[];
     if(f.needArea) manual.push((x.address||title(x))+' ('+f.perM2+'tr/m2, thiếu DT)');
+    else if(f.priceUnit==='usd') {
+      Object.assign(next,{deal:'Thuê',price:f.price,priceUnit:'usd'});
+      if(x.deal==='Bán') {next.rentCommission=x.commission;next.commission='';}
+      what.push('Giá thuê: '+priceLabel(x)+' → '+priceLabel(next));
+    }
     else if(f.perM2) {
       Object.assign(next,{deal:'Bán',price:f.price,priceUnit:'billion',area:f.area||x.area});
       if(x.deal==='Thuê') {next.commission=x.rentCommission;next.rentCommission='';}

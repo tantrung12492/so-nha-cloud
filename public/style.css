@@ -612,3 +612,8 @@ dialog[open]{animation-duration:.28s}
 .photo-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .photo-actions button{margin:0}
 .upload-photos{padding:8px 16px;border:0;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(100deg,#023e73,#0077b6,#0096a8);box-shadow:0 3px 12px #0077b666}
+
+/* Bộ lọc bản đồ: Bán/Thuê và loại hình mỗi thứ một hàng để chữ không lòi khỏi khung */
+#map-filter-body{padding:3px}
+#map-filter .filters.filters{grid-template-columns:minmax(0,1fr)}
+#map-filter .filters.filters #type{width:100%}
