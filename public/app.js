@@ -208,7 +208,7 @@ $('#gallery-next').onclick=()=>{if(galleryIndex<galleryImages.length-1){galleryI
 $('#gallery-thumbs').onclick=e=>{const b=e.target.closest('[data-index]');if(b){galleryIndex=Number(b.dataset.index);paintGallery();}};
 $('#download-all').onclick=()=>downloadPhotos(galleryImages).catch(()=>toast('Không tải được ảnh.'));
 function openEditor(x) {
-  editing=x?.id || null; form.reset();
+  editing=x?.id || null; form.reset(); for(const n of ['guessLat','guessLng','guessFor']) field(n).value=''; $('#guess-msg').hidden=true;
   $('.paste-box').open=false;$('.paste-box').hidden=!!x;$('#paste-text').value='';
   photos=[...(x?.images||[])];
   if(x) {
@@ -443,7 +443,7 @@ function detail(x) {
         (clean.length>=9&&!clean.startsWith('02')?'<a class="zalo-btn" href="https://zalo.me/'+clean+'" target="_blank" rel="noopener">Zalo</a>':'')+'</div>';
     }).join(''):'<div class="phone-row"><strong>Chưa nhập</strong></div>')+'</div>'+
     (x.notes?'<div class="private-box"><small>Ghi chú</small><p>'+esc(x.notes)+'</p></div>':'');
-  if(x.lat!=null) $('#detail-body').insertAdjacentHTML('beforeend','<p><a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">📍 Chỉ đường</a> <button type="button" class="mini-btn" id="share-loc">Share vị trí</button></p>');
+  if(x.lat!=null) $('#detail-body').insertAdjacentHTML('beforeend','<p>'+(x.approx?'<i>⚠️ Ghim ước chừng</i><br>':'')+'<a href="'+directionsUrl(x)+'"'+(x.approx?' class="approx-go"':'')+' target="_blank" rel="noopener">📍 Chỉ đường</a> <button type="button" class="mini-btn" id="share-loc">Share vị trí</button></p>');
   if(x.lat!=null) $('#share-loc').onclick=()=>shareLocation(x);
   for(const btn of $('#detail-body').querySelectorAll('[data-show]')) btn.onclick=()=>{
     const p=phones[Number(btn.dataset.show)], shownNow=btn.classList.toggle('revealed');
@@ -874,6 +874,7 @@ $('#fb-tab').onclick=()=>page('fb');
 const directionsUrl=x=>'https://www.google.com/maps/dir/?api=1&destination='+Number(x.lat)+','+Number(x.lng);
 // Chỉ gửi link toạ độ, không kèm thông tin căn hay SĐT
 async function shareLocation(x) {
+  if(x.approx&&!confirm('Đây là ghim ước chừng, có thể sai. Vẫn chia sẻ?')) return;
   const url='https://www.google.com/maps?q='+Number(x.lat)+','+Number(x.lng);
   if(navigator.share) { try { await navigator.share({url}); return; } catch(err) { if(err.name==='AbortError') return; } }
   try { await navigator.clipboard.writeText(url); alert('Đã copy link vị trí:\n'+url); }
@@ -926,9 +927,9 @@ async function showMap() {
   map.invalidateSize();pins.clearLayers();
   const active=shown.filter(x=>x.status!=='Đã giao dịch'), placed=active.filter(x=>x.lat!=null&&x.lng!=null);
   for(const x of placed) {
-    const icon=L.divIcon({className:'',iconSize:[0,0],html:'<span class="pin'+(x.deal==='Thuê'?' rent':'')+'">'+esc(priceLabel(x))+'</span>'});
+    const icon=L.divIcon({className:'',iconSize:[0,0],html:'<span class="pin'+(x.deal==='Thuê'?' rent':'')+(x.approx?' approx':'')+'">'+esc(priceLabel(x))+'</span>'});
     const box=document.createElement('div');
-    box.innerHTML='<b>'+esc(title(x))+'</b><br>'+esc(priceLabel(x))+' · '+esc(fmt(x.area))+'m²<br><button type="button" class="mini-btn">Xem căn</button> <button type="button" class="mini-btn share">Share vị trí</button> <a href="'+directionsUrl(x)+'" target="_blank" rel="noopener">Chỉ đường</a>';
+    box.innerHTML=(x.approx?'<i>Ghim ước chừng</i><br>':'')+'<b>'+esc(title(x))+'</b><br>'+esc(priceLabel(x))+' · '+esc(fmt(x.area))+'m²<br><button type="button" class="mini-btn">Xem căn</button> <button type="button" class="mini-btn share">Share vị trí</button> <a href="'+directionsUrl(x)+'"'+(x.approx?' class="approx-go"':'')+' target="_blank" rel="noopener">Chỉ đường</a>';
     box.querySelector('button').onclick=()=>detail(x);
     box.querySelector('.share').onclick=()=>shareLocation(x);
     L.marker([x.lat,x.lng],{icon}).bindPopup(box).addTo(pins);
@@ -1149,7 +1150,7 @@ $('#import-file').onchange=async e=>{
       const old=items.find(v=>v.sourceId===x.sourceId);
       if(old) {
         // Căn đã có: chỉ bù link vị trí và ảnh còn thiếu, không đụng các ô khác
-        const link=x.mapLink&&!old.mapLink&&old.lat==null?x.mapLink:'';
+        const link=x.mapLink&&!old.mapLink&&(old.lat==null||old.approx)?x.mapLink:'';
         const pics=x.images.length&&(!old.images?.length||old.photoMiss>0)?x.images:null;
         if(link||pics) updates.push({old,link,pics}); else dup++;
       } else if(!x.price) noPriceIds.push(r.maTin);
@@ -1296,7 +1297,7 @@ $('#pick-btn').onclick=async()=>{
   }
   pickMap.invalidateSize();
   const typed=field('mapLink').value.match(/(-?\d{1,2}\.\d{3,})[,\s]+(-?\d{1,3}\.\d{3,})/), old=items.find(x=>x.id===editing);
-  const at=typed?[typed[1],typed[2]]:old?.lat!=null&&old.mapLink===field('mapLink').value?[old.lat,old.lng]:null;
+  const at=typed?[typed[1],typed[2]]:!field('mapLink').value&&field('guessLat').value?[field('guessLat').value,field('guessLng').value]:old?.lat!=null&&old.mapLink===field('mapLink').value?[old.lat,old.lng]:null;
   // Địa chỉ "12 Đường A, P. B, Quận C": bỏ số nhà cho dễ tìm
   $('#pick-q').value=field('address').value.replace(/^\s*(?:số\s*)?\d[\w\/]*\s+/i,'');
   pickMap.setView(at||[10.78,106.72],at?18:13);
@@ -1328,3 +1329,71 @@ $('#editor').addEventListener('keydown',e=>{
 });
 // Mở cửa sổ căn là trỏ sẵn vào nút Lưu, không phải nút ✕
 new MutationObserver(()=>{if($('#editor').open) setTimeout(focusSave);}).observe($('#editor'),{attributes:true,attributeFilter:['open']});
+
+document.addEventListener('click',e=>{
+  if(e.target.closest('a.approx-go') && !confirm('Đây là ghim ước chừng, có thể sai. Vẫn chỉ đường?')) e.preventDefault();
+},true);
+
+// Đoán vị trí theo tên đường (Nominatim): chỉ chạy khi bấm nút, chỉ nhận kết quả trong TPHCM cũ
+const HCM=[[11.16,106.47],[11.12,106.54],[11.03,106.6],[10.97,106.64],[10.91,106.69],[10.895,106.72],[10.895,106.775],[10.865,106.79],[10.9,106.84],[10.88,106.88],[10.8,106.875],[10.75,106.83],[10.68,106.79],[10.64,106.86],[10.56,106.97],[10.45,107.02],[10.36,106.92],[10.4,106.75],[10.5,106.72],[10.63,106.69],[10.65,106.62],[10.63,106.55],[10.7,106.52],[10.77,106.45],[10.85,106.45],[10.93,106.42],[11,106.35],[11.1,106.35]];
+function inHCM(lat,lng) {
+  let inside=false;
+  for(let i=0,j=HCM.length-1;i<HCM.length;j=i++) {
+    const [a,b]=HCM[i],[c,d]=HCM[j];
+    if((a>lat)!==(c>lat) && lng<(d-b)*(lat-a)/(c-a)+b) inside=!inside;
+  }
+  return inside;
+}
+// Trả về các câu tìm, từ chi tiết tới rộng. Không có tên đường hoặc khu vực thì trả rỗng.
+function guessQueries(address,notes) {
+  const parts=String(address||'').normalize('NFC').split(/,| - /).map(s=>s.trim()
+    .replace(/^(q\.\s*|q\s*(?=\d))/i,'Quận ').replace(/^(p\.\s*|p\s*(?=\d))/i,'Phường ').replace(/^h\.\s*/i,'Huyện '))
+    .filter(s=>s && !/^tin /i.test(s) && !/^(tp\.?\s*)?(hcm|hồ chí minh|thành phố hồ chí minh|sài gòn)$/i.test(s) && !/^việt nam$/i.test(s));
+  const isArea=s=>/^(phường|quận|huyện|xã|thị trấn|tp\.?\s*thủ đức|thủ đức|thành phố thủ đức)/i.test(s);
+  let street='';
+  if(parts.length && !isArea(parts[0])) {
+    street=parts.shift()
+      .replace(/^(địa chỉ|đc)\s*[:=]?\s*/i,'')
+      .replace(/^(mặt tiền|mt|hẻm|hxh|ngõ)\s+/i,'')
+      .replace(/^(số\s+)?\d+[a-z]?([\/-]\d+[a-z]?)*\s+(?!tháng)/i,'')
+      .replace(/^(mặt tiền|mt|đường(?!\s+(số\s+)?\d))\s+/i,'').trim();
+  }
+  if(!street) street=(String(notes||'').normalize('NFC').match(/[Đđ]ường\s+(số\s+\d+|(?:(?![PQ](?!\p{L})|(?:Phường|Quận|Huyện|Xã)(?!\p{L}))\p{Lu}\p{Ll}*[ \t]*){2,4})/u)||[])[1]?.trim().replace(/^số/i,'Đường số')||'';
+  let areas=parts.filter(s=>s!==street);
+  if(!areas.length) areas=(String(notes||'').normalize('NFC').match(/(?<!\p{L})([Pp]hường|[Xx]ã|[Qq]uận|[Hh]uyện|[PpQq]\.|Q(?=\d))[ \t]*(\d+|(?:(?![PQ](?!\p{L})|(?:Phường|Quận|Huyện|Xã)(?!\p{L}))\p{Lu}\p{Ll}*[ \t]*){1,3})/gu)||[])
+    .map(s=>s.trim().replace(/^q(\.\s*|(?=\d))/i,'Quận ').replace(/^p\.\s*/i,'Phường ')).slice(0,2);
+  if(!street || /^\d+\s*m\b/i.test(street) || !areas.length) return [];
+  const q=list=>[street,...list,'Hồ Chí Minh'].join(', ');
+  return [...new Set([q(areas),q(areas.slice(-1)),q(areas.slice(0,1))])];
+}
+let lastGuess=0, guessTimer;
+const guessCache=new Map();
+function guessNote(text,bad) {
+  const m=$('#guess-msg'); m.textContent=text; m.className=bad?'bad':''; m.hidden=false;
+  clearTimeout(guessTimer); guessTimer=setTimeout(()=>m.hidden=true,3500);
+}
+$('#guess-btn').onclick=async()=>{
+  if(field('mapLink').value.trim()) return guessNote('Đã có link vị trí. Xoá ô link nếu muốn đoán.');
+  const btn=$('#guess-btn'), address=field('address').value, id=editing;
+  const queries=guessQueries(address,field('notes').value);
+  if(!queries.length) return guessNote('Đoán không ra: cần tên đường và phường hoặc quận',true);
+  btn.disabled=true; btn.textContent='Đang tìm...';
+  try {
+    for(const q of queries) {
+      if(!guessCache.has(q)) {
+        await new Promise(ok=>setTimeout(ok,Math.max(0,lastGuess+1100-Date.now()))); lastGuess=Date.now();
+        const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=vn&accept-language=vi&q='+encodeURIComponent(q));
+        if(!res.ok) return guessNote('Dịch vụ bản đồ đang từ chối, thử lại sau',true);
+        guessCache.set(q,(await res.json()).find(r=>(r.category==='highway'||['house','building'].includes(r.addresstype)) && inHCM(Number(r.lat),Number(r.lon))));
+      }
+      const hit=guessCache.get(q);
+      // Đã đóng form hoặc đổi địa chỉ trong lúc chờ thì bỏ kết quả
+      if(editing!==id || field('address').value!==address || field('mapLink').value.trim()) return;
+      if(!hit) continue;
+      field('guessLat').value=hit.lat; field('guessLng').value=hit.lon; field('guessFor').value=address;
+      return guessNote('📍 Ghim ước chừng. Bấm Lưu sản phẩm.');
+    }
+    guessNote('Đoán không ra',true);
+  } catch { guessNote('Không kết nối được dịch vụ bản đồ',true); }
+  finally { btn.disabled=false; btn.textContent='Đoán vị trí'; }
+};

@@ -124,7 +124,7 @@
       </div>
       <label id="sale-commission">Phí (%)<input name="commission" inputmode="decimal" placeholder="VD: 1,5"></label>
       <label id="rent-commission" hidden>Phí<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
-      <div class="full link-row"><label>Link vị trí<input name="mapLink" placeholder="Dán link Google Maps hoặc toạ độ"></label><button type="button" class="secondary" id="pick-btn">📍 Bản đồ</button></div>
+      <div class="full link-row"><label>Link vị trí<input name="mapLink" placeholder="Dán link Google Maps hoặc toạ độ"></label><div class="link-btns"><button type="button" class="secondary" id="pick-btn">📍 Chọn ghim trên bản đồ</button><button type="button" class="secondary" id="guess-btn">Đoán vị trí</button></div><div id="guess-msg" role="status" hidden></div><input type="hidden" name="guessLat"><input type="hidden" name="guessLng"><input type="hidden" name="guessFor"></div>
       <label class="full">Ghi chú<textarea name="notes" rows="9"></textarea></label>
     </div>
     <div class="dialog-actions"><button type="button" class="secondary" id="cancel">Hủy</button><button class="primary" type="submit">Lưu sản phẩm</button></div>

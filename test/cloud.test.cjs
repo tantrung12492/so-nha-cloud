@@ -103,3 +103,11 @@ test('map link coordinates',()=>{
   assert.deepEqual(findCoords('10.7812, 106.7021'),{lat:10.7812,lng:106.7021});
   assert.equal(findCoords('https://maps.app.goo.gl/abc'),null);
 });
+
+test('ghim đoán: giữ khi không có link, bỏ khi đổi địa chỉ hoặc có link', () => {
+  const { withCoords } = require('../lib/api.cjs');
+  const b={address:'A',mapLink:'',guessLat:'10.7',guessLng:'106.7',guessFor:'A'};
+  assert.deepEqual(withCoords(b,null),{...b,guessLat:10.7,guessLng:106.7,lat:10.7,lng:106.7,approx:true});
+  assert.equal(withCoords({...b,address:'B'},null).lat,null);
+  assert.deepEqual(withCoords({...b,mapLink:'x'},{lat:1,lng:2}),{address:'A',mapLink:'x',lat:1,lng:2,approx:false});
+});
