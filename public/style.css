@@ -60,8 +60,6 @@ dialog::backdrop{background:#17243b66;backdrop-filter:blur(3px)}
 .paste-box summary{cursor:pointer;font-weight:650;color:#3855b5}
 .paste-box textarea,.paste-box small{display:block;margin:9px 0;width:100%}
 .paste-box small,.muted-text{color:var(--muted);font-size:13px}
-.image-list{display:flex;gap:7px;flex-wrap:wrap}
-.image-list img{width:62px;height:48px;object-fit:cover;border-radius:7px}
 .image-item{position:relative}
 .image-item button{position:absolute;right:0;top:0;background:#fff;border-radius:50%;font-size:11px}
 .image-share{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
@@ -609,3 +607,8 @@ dialog[open]{animation-duration:.28s}
 /* Cửa sổ PC hẹp (vd đang mở F12): tab xuống hẳn một hàng riêng, chữ không rớt dòng */
 .top-inner .tabs button{white-space:nowrap}
 @media(min-width:601px) and (max-width:900px){.top-inner{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.account{margin-left:auto}.top-inner .tabs{order:3;width:100%;flex-wrap:nowrap}.top-inner .tabs button{flex:1}}
+
+/* Hàng nút ảnh trong cửa sổ sản phẩm */
+.photo-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.photo-actions button{margin:0}
+.upload-photos{padding:8px 16px;border:0;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(100deg,#023e73,#0077b6,#0096a8);box-shadow:0 3px 12px #0077b666}

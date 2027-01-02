@@ -156,9 +156,6 @@ function priceUnits(preferred) {
   field('priceUnit').innerHTML=(sale?'<option value="billion">Tỷ</option>':'<option value="million">Triệu/tháng</option>')+'<option value="usd">USD'+(sale?'':'/tháng')+'</option>';
   if(preferred) field('priceUnit').value=preferred;
 }
-function showPhotos() {
-  $('#image-list').innerHTML=photos.map((p,i)=>'<div class="image-item"><img src="'+esc(p)+'" alt="Ảnh"><button type="button" data-index="'+i+'">×</button></div>').join('');
-}
 function maskPhone(phone) {
   const s=String(phone||'').trim();
   return s.length>5 ? s.slice(0,2)+'x'.repeat(s.length-5)+s.slice(-3) : s?'x'.repeat(s.length):'Chưa nhập';
@@ -184,17 +181,16 @@ $('#owner-phones').onclick=e=>{
 $('#add-phone').onclick=()=>{ownerPhones.push({number:'',visible:true});renderOwnerPhones();$('#owner-phones input:last-of-type')?.focus();};
 function renderEditorGallery() {
   const el=$('#editor-gallery');
-  if(!photos.length){el.hidden=true;el.innerHTML='';return;}
-  el.hidden=false;
-  const visible=photos.length;
-  el.innerHTML='<div class="thumb-strip">'+photos.slice(0,visible).map((p,i)=>'<button type="button" class="thumb" data-gallery="'+i+'"><img src="'+esc(p)+'" alt="Ảnh '+(i+1)+'"></button>').map((t,i)=>'<span class="thumb-wrap">'+t+'<button type="button" class="thumb-x" data-del="'+i+'" aria-label="Xoá ảnh '+(i+1)+'">✕</button></span>').join('')+
-    (photos.length>visible?'<button type="button" class="thumb more-photos" data-gallery="'+visible+'">+'+(photos.length-visible)+'</button>':'')+'</div><button type="button" class="mini-btn download-photos">↓ Tải toàn bộ ảnh</button>';
+  // Vùng này luôn hiện, kể cả khi chưa có ảnh, để lúc nào cũng có nút tải lên
+  el.innerHTML=(photos.length?'<div class="thumb-strip">'+photos.map((p,i)=>'<span class="thumb-wrap"><button type="button" class="thumb" data-gallery="'+i+'"><img src="'+esc(p)+'" alt="Ảnh '+(i+1)+'"></button><button type="button" class="thumb-x" data-del="'+i+'" aria-label="Xoá ảnh '+(i+1)+'">✕</button></span>').join('')+'</div>':'')+
+    '<div class="photo-actions"><button type="button" class="mini-btn upload-photos">↑ Tải ảnh lên</button>'+(photos.length?'<button type="button" class="mini-btn download-photos">↓ Tải toàn bộ ảnh</button>':'')+'</div>';
 }
 $('#editor-gallery').onclick=async e=>{
   const del=e.target.closest('[data-del]');
   if(del) return removePhoto(Number(del.dataset.del));
   const thumb=e.target.closest('[data-gallery]');
   if(thumb)openGallery(photos,Number(thumb.dataset.gallery));
+  if(e.target.closest('.upload-photos')) $('#images').click();
   if(e.target.closest('.download-photos'))try{await downloadPhotos(photos);}catch{toast('Không tải được ảnh.');}
 };
 function openGallery(images,index) {
@@ -219,7 +215,7 @@ function openEditor(x) {
     for(const k of Object.keys(x)) if(field(k)&&k!=='images') field(k).value=x[k] ?? '';
     if(x.direction && !directions.includes(x.direction)) {field('direction').value='';if(!x.view)field('view').value=x.direction;}
   }
-  priceUnits(x?.priceUnit); syncForm(); showPhotos();
+  priceUnits(x?.priceUnit); syncForm();
   ownerPhones=(x?.ownerPhones?.length?x.ownerPhones:[x?.ownerPhone||'']).map(n=>({number:n,visible:!n}));
   renderOwnerPhones();renderEditorGallery();
   $('#editor-title').textContent=x?'Cập nhật sản phẩm':'Thêm sản phẩm';
@@ -260,7 +256,9 @@ function parseListing(raw,directions){
   const firstM2=find(new RegExp(N+'\\s*m(?:2|²)'));
   const plain=find(new RegExp('(?:dien tich|\\bdt)\\s*[:=]?\\s*'+N+'(?!\\d|[.,]\\d|\\s*m?\\s*[x×*])'));
     out.area=find(new RegExp('(?:cong nhan|\\bcn\\b)\\s*(?:du)?\\s*[:=]?\\s*'+N))||find(new RegExp(N+'\\s*m(?:2|²)\\s*(?:cong nhan)'))||plain||firstM2;
-    out.actualArea=find(new RegExp('(?:thuc te|\\btt\\b)\\s*[:=]?\\s*'+N));
+    // Bỏ qua số nhà (1/6), kích thước (4x20) và số quá nhỏ để khỏi lấy nhầm làm diện tích
+    out.actualArea=find(new RegExp('(?:thuc te|\\btt\\b)\\s*[:=]?\\s*'+N+'(?![\\d/]|[.,]\\d|\\s*[x×*])'));
+    if(Number(out.actualArea)<15) out.actualArea='';
     out.width=dims?num(dims[1]):find(new RegExp('ngang\\s*[:=]?\\s*'+N));
     out.length=dims?num(dims[2]):find(new RegExp('\\bdai\\s*[:=]?\\s*'+N));
     const after=l=>l.replace(/^[^:]*:/,'').trim();
@@ -377,7 +375,6 @@ $('#parse-ai').onclick=async()=>{
   } catch(err){setAiStatus(err.message,'err');}
   finally {btn.disabled=false;btn.textContent='✨ Điền bằng AI';}
 };
-$('#image-list').onclick=e=>{if(e.target.dataset.index!==undefined){photos.splice(Number(e.target.dataset.index),1);showPhotos();renderEditorGallery();}};
 async function resize(file) {
   const b=await createImageBitmap(file), s=Math.min(1,1600/Math.max(b.width,b.height)), c=document.createElement('canvas');
   c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return c.toDataURL('image/jpeg',.82);
@@ -389,7 +386,7 @@ function addPhotos(files) {
   if(!files.length) return toast('Không thấy ảnh. Copy ảnh rồi thử lại.');
   photoQueue=photoQueue.then(async()=>{
     const room=12-photos.length;
-    try {photos.push(...await Promise.all(files.slice(0,room).map(resize)));showPhotos();renderEditorGallery();
+    try {photos.push(...await Promise.all(files.slice(0,room).map(resize)));renderEditorGallery();
       toast(files.length>room?'Tối đa 12 ảnh, đã bỏ bớt.':'Đã thêm '+files.length+' ảnh ('+photos.length+'/12).');}
     catch {toast('Không đọc được ảnh.');}
   });
@@ -1149,7 +1146,7 @@ $('#pager-next').onclick=()=>turnPage(1);
 
 function removePhoto(i) {
   if(!confirm('Xoá ảnh '+(i+1)+'? Bấm "Lưu sản phẩm" thì mới xoá hẳn.')) return false;
-  photos.splice(i,1); showPhotos(); renderEditorGallery(); focusSave(); return true;
+  photos.splice(i,1); renderEditorGallery(); focusSave(); return true;
 }
 $('#gallery-delete').onclick=()=>{
   if(!removePhoto(galleryIndex)) return;
@@ -1192,6 +1189,11 @@ $('#rescan').onclick=async()=>{
       Object.assign(next,{hasLease:'yes',leasePrice:f.leasePrice,leaseUnit:f.leaseUnit});what.push('HĐT: '+leaseLabel(next));
     }
     const p=parseListing(x.notes||'',directions);
+    // DT thực tế từng bị lấy nhầm từ số nhà, vd "thực tế 1/6"
+    const wrongArea=Number(x.actualArea);
+    if(wrongArea&&new RegExp('(?:thuc te|\\btt\\b)\\s*[:=]?\\s*'+wrongArea+'\\s*/').test(plain(x.notes))) {
+      next.actualArea=p.actualArea?Number(p.actualArea):'';what.push('DT thực tế: '+fmt(wrongArea)+' → '+(next.actualArea?fmt(next.actualArea)+'m²':'để trống'));
+    }
     const type=findType(x.notes);
     if(type&&type!==x.type) {next.type=type;what.push('Loại hình: '+x.type+' → '+type);}
     if(next.type!=='Đất xây'&&(!x.structure||x.structure==='Chưa rõ kết cấu')&&p.structure&&p.structure.length<=40) {next.structure=p.structure;what.push('Kết cấu: '+p.structure);}

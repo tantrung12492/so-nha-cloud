@@ -96,7 +96,7 @@
   <dialog id="detail"><div class="dialog-head"><div><div class="eyebrow muted">XEM SẢN PHẨM</div><h2 id="detail-title"></h2></div></div><div id="detail-body"></div><div class="dialog-actions"><button class="secondary" id="detail-close">Đóng</button><button class="secondary" id="detail-share">Share</button><button class="primary" id="detail-edit">Sửa sản phẩm</button></div></dialog>
   <dialog id="editor"><form id="listing-form">
     <div class="editor-sticky"><div class="dialog-head"><h2 id="editor-title">Thêm sản phẩm</h2><button type="button" class="icon-btn close-btn" id="close-editor" aria-label="Đóng">✕</button></div></div>
-    <div id="editor-gallery"></div>
+    <div id="editor-gallery"></div><input type="file" id="images" accept="image/*" multiple hidden>
     <div class="private-box phone-editor"><div class="owner-heading"><strong>SĐT chủ nhà</strong><button type="button" class="mini-btn" id="add-phone" aria-label="Thêm số điện thoại">＋</button></div>
         <div id="owner-phones"></div><label class="owner-name">Tên chủ nhà<input name="ownerName" placeholder="Tên chủ nhà"></label>
     </div>
@@ -126,7 +126,6 @@
       <label id="rent-commission" hidden>Phí<select name="rentCommission"><option value="">Chọn phí</option><option value="0.5">0,5 tháng</option><option value="1">1 tháng</option><option value="2">2 tháng</option></select></label>
       <div class="full link-row"><label>Link vị trí<input name="mapLink" placeholder="Dán link Google Maps hoặc toạ độ"></label><button type="button" class="secondary" id="pick-btn">📍 Bản đồ</button></div>
       <label class="full">Ghi chú<textarea name="notes" rows="9"></textarea></label>
-      <label class="full">Hình ảnh<input type="file" id="images" accept="image/*" multiple></label><div class="full image-list" id="image-list"></div>
     </div>
     <div class="dialog-actions"><button type="button" class="secondary" id="cancel">Hủy</button><button class="primary" type="submit">Lưu sản phẩm</button></div>
   </form></dialog>
